@@ -1,6 +1,10 @@
 # OpenMath Solutions
 
+[![DOI](https://zenodo.org/badge/github/1481387417.svg)](https://doi.org/10.5281/zenodo.24763613)
+
 A curated, reproducible mathematical research repository by **[@iLvoznyi](https://github.com/iLvoznyi)** collecting formally verified and computationally audited solutions, conditional proofs, and unconditional obstruction theorems for open problems in number theory and mathematics.
+
+- **Latest release archived on Zenodo:** [`10.5281/zenodo.24763614`](https://doi.org/10.5281/zenodo.24763614) ([Zenodo record](https://zenodo.org/records/24763614)) · Concept DOI: [`10.5281/zenodo.24763613`](https://doi.org/10.5281/zenodo.24763613)
 
 Every entry in problems/ is self-contained and ships with:
 - a publication-grade manuscript (paper.pdf, paper.tex, paper.md),

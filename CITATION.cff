@@ -5,7 +5,8 @@ authors:
   - family-names: "iLvoznyi"
     alias: "iLvoznyi"
 repository-code: "https://github.com/iLvoznyi/open-math-solutions"
-version: "1.0.0"
+doi: "10.5281/zenodo.24763614"
+version: "a160324-m3-v1.0.0"
 date-released: "2026-12-03"
 license: MIT
 keywords:

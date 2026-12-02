@@ -1,5 +1,7 @@
 # OEIS A160324 ($m = 3$): GRH Resolution & Unconditional Obstruction Landscape
 
+[![DOI](https://zenodo.org/badge/github/1481387417.svg)](https://doi.org/10.5281/zenodo.24763614)
+
 Reproducible mathematical verification repository for the open **$m = 3$** branch of **Zhi-Wei Sun's Conjecture 1.1** ([OEIS A160324](https://oeis.org/A160324) / `OeisA160324.conjecture2.R1.H1.R1.H1`):
 
 $$\forall n \in \mathbb{N},\ \exists x, y, z \in \mathbb{N} \quad \text{such that} \quad n = x^2 + P_5(y) + P_6(z),$$
