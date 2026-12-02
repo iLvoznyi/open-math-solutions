@@ -7,6 +7,7 @@
 \usepackage{graphicx}
 \usepackage{geometry}
 \geometry{margin=1in}
+\setlength{\emergencystretch}{3em}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
 % Theorem environments:
@@ -99,7 +100,7 @@ the ternary quadratic equation with congruence and sign restrictions
 \begin{equation}
   \label{eq:ternary-intro}
   4M = 24n + 4 = 24x^2 + u^2 + 3v^2,
-  \qquad x \ge 0,\quad u \equiv 5 \pmod{6}\ (u \ge -1),\quad v \equiv 3 \pmod{4}\ (v \ge -1),
+  \quad x \ge 0,\; u \equiv 5 \pmod{6}\ (u \ge -1),\; v \equiv 3 \pmod{4}\ (v \ge -1),
 \end{equation}
 where $u = 6y - 1$ and $v = 4z - 1$.
 
@@ -1034,8 +1035,8 @@ For composite squarefree integers $M = PQ$, quadratic composition yields uncondi
   \]
   Factoring $p_0 = d_1 d_2$ gives the master zero-cone compositions:
   \begin{align*}
-    \text{Type II } (P,Q \equiv 5 \bmod 6):&\quad (2d_1 x^2 + 3d_2 y^2)(3d_1 z^2 + 2d_2 w^2) = p_0(2xw + 3yz)^2 + 6(d_1 xz - d_2 yw)^2, \\
-    \text{Type I } (P,Q \equiv 1 \bmod 6):&\quad (d_1 x^2 + 6d_2 y^2)(d_2 z^2 + 6d_1 w^2) = p_0(xz + 6yw)^2 + 6(d_1 xw - d_2 yz)^2.
+    \text{Type II } (P,Q \equiv 5 \bmod 6):&\; (2d_1 x^2 + 3d_2 y^2)(3d_1 z^2 + 2d_2 w^2) = p_0(2xw + 3yz)^2 + 6(d_1 xz - d_2 yw)^2, \\
+    \text{Type I } (P,Q \equiv 1 \bmod 6):&\; (d_1 x^2 + 6d_2 y^2)(d_2 z^2 + 6d_1 w^2) = p_0(xz + 6yw)^2 + 6(d_1 xw - d_2 yz)^2.
   \end{align*}
   Using the five discriminants $p_0 \in \{1, 7, 13, 19, 91\}$ (with $(c_1,c_2) = (1,1), (1,3), (5,3), (1,5), (1,11)$ and $a_{\mathrm{targ}} = 11, 5, 1, 11, 5$, respectively; $p_0 = 91 = 7 \cdot 13$ is uniquely minimal for unshifted diagonal Type~II $(23,23)$), \textbf{all $20/20$ unordered mod-$24$ pairs} ($10/10$ Type~II and $10/10$ Type~I, including all four $23 \pmod{24}$ pairs) are covered at exact $25\%$ zero-cone density ($144/576$ valid mod-$12$ classes per ordered pair, $288/1152$ for unordered off-diagonal symmetric pairs), yielding infinite prime-pair families in every residue pair by Hecke's equidistribution theorem. Moreover, Family~L ($d = r^2 + 18k^2$, covering all four Heegner class-number-$1$ discriminants $d \in \{19, 43, 67, 163\}$) embeds $4M = a^2 + db^2$ ($a \equiv 3 \pmod{12}$, $rb \equiv 5 \pmod 6$) via $(|a-3kb|/6, (rb+1)/6, (a+6kb+3)/12)$. However, by Chebotarev's density theorem, no finite list of $K$ fixed imaginary quadratic norm forms covers $100\%$ of all $23 \pmod{24}$ prime pairs (a density $\ge 2^{-K}$ remains simultaneously inert).
 
@@ -1166,7 +1167,10 @@ Finally, we record the remaining non-modular obstructions (adaptive Bruhat--Tits
   \]
   meaning the dark subset of a smaller sphere holds strictly more lattice points than the entire larger sphere.
 
-  \item \textbf{Barrier~6 --- Arbitrarily Long CRT-Inert Dark $3$-Cycles:} Via the cross-product bijection $t_k = (-1)^k(U_k \times V_{m-k})$ on $\mathcal{T}_3$ and the alternating $(E_0, E_1)$-run operator $R_2^{\mathrm{fwd}}$ (acting as multiplication by $\alpha = -7 + 4\sqrt{-2}$ on $b_3^\perp$, with irrational rotation $z = \alpha/\bar{\alpha} = (17 - 56\sqrt{-2})/81$ solving $81z^2 - 34z + 81 = 0$), zero-float Farkas LP and Weyl equidistribution prove unconditionally that \textbf{arbitrarily long ($L = 2r \to \infty$) primitive $100\%$-dark closed ternary cycles} exist in both Case~A (strictly inside the Inert-to-Minkowski window $M > \frac{1}{2}3^r$) and Case~B, \textbf{simultaneously CRT-inert at all $14$ primes $5 \le p \le 53$} (using audit-repaired simultaneous-CRT length-$8$ tails: Case~A $T_{A1} = [E_2,E_0,E_1,E_3,E_2,E_0,E_3,E_2]$, $V_8 = (-4556,-5915,-5509)$, $|t_k| \bmod 12 = (6,1,7)$, $52/15\,120$ simultaneous solutions with $N_0 = 70\,444\,311 \pmod{944\,863\,920}$; Case~B $K$ even $T_{Be1} = [E_2,E_1,E_0,E_2,E_0,E_2,E_3,E_2]$, $V_8 = (-679,-4552,-4676)$, $|t_k| \bmod 12 = (0,7,7)$, $8/15\,120$ solutions with $N_0 = 74\,239\,310$; preliminary Round-$3$ scans extend CRT inertness to $5 \le p \le 89$). Exhaustive search finds $213$ deterministic prime dark cycles in $r = 16 \dots 24$, an explicit deterministic prime at $r = 41, L = 82$ ($20$ digits: $35527155748427425603$), and $25$-base probable primes up to $r = 107, L = 214$ ($52$ digits, $2\,568$ dark points: $1112644889365756332159758042742619395072919477258099$).
+  \item \textbf{Barrier~6 --- Arbitrarily Long CRT-Inert Dark $3$-Cycles:} Via the cross-product bijection $t_k = (-1)^k(U_k \times V_{m-k})$ on $\mathcal{T}_3$ and the alternating $(E_0, E_1)$-run operator $R_2^{\mathrm{fwd}}$ (acting as multiplication by $\alpha = -7 + 4\sqrt{-2}$ on $b_3^\perp$, with irrational rotation $z = \alpha/\bar{\alpha} = (17 - 56\sqrt{-2})/81$ solving $81z^2 - 34z + 81 = 0$), zero-float Farkas LP and Weyl equidistribution prove unconditionally that \textbf{arbitrarily long ($L = 2r \to \infty$) primitive $100\%$-dark closed ternary cycles} exist in both Case~A (strictly inside the Inert-to-Minkowski window $M > \frac{1}{2}3^r$) and Case~B, \textbf{simultaneously CRT-inert at all $14$ primes $5 \le p \le 53$} (using audit-repaired simultaneous-CRT length-$8$ tails: Case~A $T_{A1} = [E_2,E_0,E_1,E_3,E_2,E_0,E_3,E_2]$, $V_8 = (-4556,-5915,-5509)$, $|t_k| \bmod 12 = (6,1,7)$, $52/15\,120$ simultaneous solutions with $N_0 = 70\,444\,311 \pmod{944\,863\,920}$; Case~B $K$ even $T_{Be1} = [E_2,E_1,E_0,E_2,E_0,E_2,E_3,E_2]$, $V_8 = (-679,-4552,-4676)$, $|t_k| \bmod 12 = (0,7,7)$, $8/15\,120$ solutions with $N_0 = 74\,239\,310$; preliminary Round-$3$ scans extend CRT inertness to $5 \le p \le 89$). Exhaustive search finds $213$ deterministic prime dark cycles in $r = 16 \dots 24$, an explicit deterministic prime at $r = 41, L = 82$ ($20$ digits: $35527155748427425603$), and $25$-base probable primes up to $r = 107, L = 214$ ($52$ digits, $2\,568$ dark points):
+  \[
+    1112644889365756332159758042742619395072919477258099.
+  \]
 
   \item \textbf{Analytic \& Unconditional Effective Thresholds:} By Waldspurger's formula~\cite{Waldspurger1981} and Duke--Schulze-Pillot~\cite{Duke1988,DukeSchulzePillot1990,OnoSoundararajan1997}, proving $r_Q(4M^*) > 0$ at a Siegel zero $M^*$ requires $L(1/2, F_j \otimes \chi_{-8M^*}) \ll h(-8M^*)^2 / \sqrt{M^*}$. Neither Deuring--Heilbronn (which repels zeros away from $\Re(s)=1$, not $s=1/2$) nor Iwaniec--Sarnak~\cite{IwaniecSarnak2000} (varying-level families, not a fixed newform $F_j$) supplies this; even assuming full square-root cancellation over the $\sim N D^* L(1,\chi_{-D^*}) \asymp h(-D^*)\sqrt{D^*}$ integral ideals of norm $\le ND^*$ in the base-change AFE of $L(s, F_K)$ gives only $|c_g(D^*)| \approx (D^*)^{1/8} h(-D^*)^{1/4}$, failing against $r_{\mathrm{gen}}(D^*) \asymp h(-D^*)$ whenever $h(-D^*) \le (D^*)^{1/6}$ (confirmed numerically on \texttt{36.2.a.a}, where $L(1/2, C_0[0] \otimes \chi_{-8\cdot 8191}) = 1.89749914$). Away from the single Tatuzawa exception ($M \neq M^*$), combining our Degree-$0$ forms with Tatuzawa~\cite{Tatuzawa1951} and subconvexity of Blomer--Harcos~\cite{BlomerHarcos2008}, Conrey--Iwaniec~\cite{ConreyIwaniec2000}, and Petrow--Young~\cite{PetrowYoung2020,PetrowYoung2023} ($L(1/2, F \otimes \chi_{-D}) \ll D^{1/3+\varepsilon}$) yields an unconditional effective ``at most one exception'' theorem above an effective threshold $M_0$, estimated at $10^{55.6}$ under an optimistic subconvexity constant $C_{\mathrm{sub}} = 1$ and $10^{97}$--$10^{190}$ realistically (with $C_{\mathrm{sub}}$ not yet explicitly computed in the literature).
 \end{enumerate}
