@@ -52,6 +52,9 @@ sys.path.insert(0, str(AUDIT_DIR))
 sys.path.insert(0, str(R1_DIR))
 sys.path.insert(0, str(R2_DIR))
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "helpers"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "obstructions_and_forms"))
 from exact_poly import Poly, vars_poly, verify_xyz, verify_uvx, verify_sphere_point
 from audit_r1_analytic_grh import (
     _GL128,

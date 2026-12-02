@@ -1,0 +1,31 @@
+{
+  "audit_1_south_pole": {
+    "mod24_cases": 1152,
+    "adv_tests": 10000,
+    "fail_orig": 521,
+    "fail_sp": 362
+  },
+  "audit_2_quadratures": {
+    "max_err_W": 8.881784197001252e-16,
+    "max_err_Wp": 7.771561172376096e-16,
+    "max_err_Gk": 4.163336342344337e-16,
+    "max_err_Gc": 5.637851296924623e-18
+  },
+  "audit_3_exact_ap": {
+    "max_lam_diff": 0.0,
+    "max_kap_spread": 4.6751021238769196e-14
+  },
+  "audit_4_engine_AB": {
+    "n_A_cert": 106581910224.96529,
+    "K_all_leaves_cert": 16.52078566346995,
+    "n_B_cert": 54993427656.4837,
+    "n_leaves": 15306,
+    "chol_cnt": 213,
+    "K_lb_floor": 15.450006974993059,
+    "n_lb_floor": 33080652872.309994
+  },
+  "audit_5_step3_step4": {
+    "status": "VERIFIED"
+  },
+  "runtime_sec": 191.35369062423706
+}
