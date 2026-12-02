@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this proof verification code or paper, please cite it as below."
+title: "On Representations as a Square, a Pentagonal Number, and a Hexagonal Number: A Complete Proof under GRH via the Level-27 South-Pole Theorem and Unconditional Obstructions"
+authors:
+  - family-names: "iLvoznyi"
+    alias: "iLvoznyi"
+repository-code: "https://github.com/iLvoznyi/open-math-solutions"
+version: "1.0.0"
+date-released: "2026-12-03"
+license: MIT
+keywords:
+  - number theory
+  - ternary quadratic forms
+  - polygonal numbers
+  - OEIS A160324
+  - Zhi-Wei Sun conjecture
+  - Generalized Riemann Hypothesis
+  - Landau-Siegel zero
+  - modular forms of half-integral weight

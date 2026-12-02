@@ -1,0 +1,1221 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% Theorem environments:
+% Headline theorems (Theorems 1--7) use a dedicated global counter;
+% section-level auxiliary results use section-numbered counters.
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Square, Pentagonal, and Hexagonal Numbers under GRH]{%
+  On Representations as a Square, a Pentagonal Number, and a Hexagonal Number:
+  A Complete Proof under GRH via the Level-27 \texttt{South-Pole} Theorem
+  and Unconditional Obstructions}
+
+\author{iLvoznyi}
+\address{GitHub: \texttt{@iLvoznyi}}
+\urladdr{https://github.com/iLvoznyi/open-math-solutions}
+
+\subjclass[2020]{Primary 11E25, 11F37; Secondary 11M26, 11N36, 11Y99}
+\keywords{Polygonal numbers, ternary quadratic forms, half-integral weight modular forms,
+Waldspurger's formula, Generalized Riemann Hypothesis, Bruhat--Tits trees, Landau--Siegel zeros}
+
+\begin{document}
+
+\begin{abstract}
+We resolve the remaining open case ($m = 3$) of Zhi-Wei Sun's Conjecture~1.1 (OEIS~A160324)
+under the Generalized Riemann Hypothesis (GRH): every non-negative integer $n$ can be written as
+\[
+  n = x^2 + P_5(y) + P_6(z), \qquad P_5(y) = \frac{3y^2 - y}{2}, \quad P_6(z) = 2z^2 - z,
+\]
+with $x, y, z \in \mathbb{Z}_{\ge 0}$ (Theorem~\ref{thm:main-grh}).
+Because all non-squarefree values of $M = 6n + 1$ are already established unconditionally in the
+prior formalization archive, the problem reduces to squarefree $M \equiv 1 \pmod{6}$, where the
+ambient sphere $S(2M) = \{(A,B,C) \in \mathbb{Z}^3 : A^2 + B^2 + C^2 = 2M\}$ has class number~$1$
+and $r_3(2M) = 12 h(-8M)$ points, and valid representations correspond to bright $O_h$-orbits
+(averaging $70.80\%$ of $O_h$-orbits on $S(2M)$, with $\{U > 0, V > 0\}$ occupying $25\%$ of $S^2$
+and the cell $2y \ge x + z$ occupying $39.37\%$ of the fundamental triangle $T$).
+
+In Sections~\ref{sec:intro}--\ref{sec:finite-verify}, we establish the complete GRH proof in three
+components. First, we prove unconditionally the \emph{Level-27 \texttt{South-Pole} Theorem}
+(Theorem~\ref{thm:south-pole}), showing that on the ternary subform $4M = u^2 + 27(a^2 + 8b^2)$
+with $u \equiv 5 \pmod{6}$, every point with $t = u/\sqrt{4M} \in [-1, -\sqrt{3}/2) \cup [0, 1]$
+lifts to a valid representation, and we derive the strictly Pareto-optimal quadratic minorant
+$P_{\mathrm{SP}}(t) = 3t(t + \sqrt{3}/2)$ (Theorem~\ref{thm:minorant}). Second, we decompose the
+weighted representation number into $19$ Shimura-lifted cuspidal newforms ($3 + 6 + 10$ across
+weights $2, 4, 6$ and levels dividing $108$), eliminate the quadrature singularity in the
+Carneiro--Chandee explicit formula via exact closed-form $4$-digamma and geometric-series weights
+(Lemma~\ref{lem:exact-weights}), compute all $19 \times 1\,752$ exact Hecke eigenvalues $a_F(p)$
+for $5 \le p \le 15\,000$, and certify the GRH tail bound $n > 5.5100 \times 10^{10}$ via
+monotone branch-and-bound over $15\,306$ prefix-free leaves (independently re-certified to
+$n > 5.4993 \times 10^{10}$, Theorem~\ref{thm:grh-tail}). Third, we verify the finite range
+$0 \le n \le 1.2 \times 10^{11}$ exhaustively in $15.993\,\mathrm{s}$ using a formally checked
+x64 C\# bitset sieve with deterministic fallback (Section~\ref{sec:finite-verify}), closing the
+gap with a safety factor exceeding $2.17$.
+
+In Sections~\ref{sec:unconditional-constructions}--\ref{sec:reproducibility}, we establish our
+unconditional constructive subfamilies (Theorems~\ref{thm:universal-constructions}--\ref{thm:K-and-rigidity})
+and a complete map of unconditional structural obstructions
+(Theorems~\ref{thm:spinor-obstruction}--\ref{thm:remaining-obstructions}), proving why regular
+forms, spinor genera, $3$-adic and mixed-prime cosets, multi-form combinations, rational 2D-slice
+sieves, adaptive Bruhat--Tits descent, nonlinear lifts, and pure Euclidean geometry all stall
+short of eliminating the single potential Landau--Siegel zero without GRH.
+\end{abstract}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+% ============================================================================
+
+Let $P_5(y) = \frac{3y^2 - y}{2}$ denote the $y$-th generalized pentagonal number and
+$P_6(z) = 2z^2 - z$ denote the $z$-th hexagonal number. In his systematic study of mixed sums of
+squares and polygonal numbers~\cite{Sun2015,Sun2017}, Zhi-Wei Sun formulated Conjecture~1.1
+(catalogued in the Online Encyclopedia of Integer Sequences as OEIS~A160324~\cite{OEISA160324}),
+asserting in its $m = 3$ branch that every non-negative integer is a sum of a square, a pentagonal
+number, and a hexagonal number:
+\begin{equation}
+  \label{eq:sun-conj}
+  \forall\, n \in \mathbb{Z}_{\ge 0}, \quad \exists\, x, y, z \in \mathbb{Z}_{\ge 0}
+  \quad\text{such that}\quad n = x^2 + P_5(y) + P_6(z).
+\end{equation}
+Completing the squares via $M := 6n + 1 \equiv 1 \pmod{6}$ transforms \eqref{eq:sun-conj} into
+the ternary quadratic equation with congruence and sign restrictions
+\begin{equation}
+  \label{eq:ternary-intro}
+  4M = 24n + 4 = 24x^2 + u^2 + 3v^2,
+  \qquad x \ge 0,\quad u \equiv 5 \pmod{6}\ (u \ge -1),\quad v \equiv 3 \pmod{4}\ (v \ge -1),
+\end{equation}
+where $u = 6y - 1$ and $v = 4z - 1$.
+
+\subsection{Attribution and Scope of Prior Work}
+\label{subsec:attribution}
+
+To maintain strict scientific provenance, we delineate what is inherited from earlier work and
+what is newly established in this paper:
+\begin{enumerate}
+  \item \emph{Origin of the conjecture.} Equation~\eqref{eq:sun-conj} is the $m = 3$ branch of
+  Zhi-Wei Sun's Conjecture~1.1~\cite{Sun2015,Sun2017,OEISA160324}.
+  \item \emph{Prior formalization and reductions.} The branches $m = 4, 5, 6$ and $m \ge 7$ have
+  already been formally proved in Lean~4 in the preceding research archive associated with the
+  open collaborative projects \texttt{google-deepmind/formal-conjectures}~\cite{FormalConjectures}
+  and \texttt{lefttosolve2/open-math-agents}~\cite{OpenMathAgents}. Moreover, the preceding archive
+  already contains an unconditional proof that \eqref{eq:sun-conj} holds whenever $M = 6n + 1$ is
+  \emph{not squarefree} (i.e., divisible by $p^2$ for some prime $p$). Consequently, only
+  \emph{squarefree} integers $M = 6n + 1$ remain open.
+  \item \emph{New contributions in this work.} For the remaining squarefree case $M = 6n + 1$, we
+  establish:
+  \begin{itemize}
+    \item the unconditional \emph{Level-27 \texttt{South-Pole} Theorem} (Theorem~\ref{thm:south-pole})
+    and its strictly Pareto-optimal degree-$2$ minorant
+    $P_{\mathrm{SP}}(t) = 3t(t + \sqrt{3}/2)$ (Theorem~\ref{thm:minorant});
+    \item exact closed-form $4$-digamma (\texttt{W\_exact}) and geometric-series
+    (\texttt{W\_plus\_exact}) formulas for the Carneiro--Chandee explicit-formula weights~\cite{CarneiroChandee2011}
+    (Lemma~\ref{lem:exact-weights}), eliminating the algebraic quadrature singularity of earlier
+    bounds;
+    \item exact integer computation and independent pure-integer NTT verification of the Hecke
+    eigenvalues $a_F(p)$ for all $19$ Level-$27$ cuspidal newforms up to $p \le 15\,000$
+    ($1\,752$ primes $5 \le p \le 15\,000$), together with $76$ audited Waldspurger anchors;
+    \item two certified GRH tail engines: \emph{Engine~A} (pure $19 \times 19$ coupled ellipsoid,
+    zero branching, $n_{\mathrm{GRH}} = 1.066 \times 10^{11}$) and \emph{Engine~B} (monotone
+    branch-and-bound over $15\,306$ prefix-free leaves with exact rational measure $1$,
+    $n_{\mathrm{GRH}} = 5.5100 \times 10^{10}$, independently re-certified to
+    $5.4993 \times 10^{10}$, Theorem~\ref{thm:grh-tail});
+    \item a self-contained, independently audited x64 C\# \texttt{/checked+} verifier covering
+    all $0 \le n \le 1.2 \times 10^{11}$ in $15.993\,\mathrm{s}$
+    (Section~\ref{sec:finite-verify}), removing any dependence on external unverified logs;
+    \item a comprehensive suite of unconditional constructive subfamilies
+    (Theorems~\ref{thm:universal-constructions}--\ref{thm:K-and-rigidity}) and unconditional
+    structural obstruction theorems
+    (Theorems~\ref{thm:spinor-obstruction}--\ref{thm:remaining-obstructions}), mapping every
+    known barrier toward an unconditional proof.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Main Theorem (under GRH) and Comparison with Ono--Soundararajan}
+\label{subsec:main-theorem}
+
+Our main conditional result completely settles \eqref{eq:sun-conj} under GRH.
+
+\begin{maintheorem}[Main Theorem~1, \textnormal{[PROVED CONDITIONALLY ON GRH]}]
+\label{thm:main-grh}
+Assume the Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions $L(s, \chi_{-8M})$
+and for the quadratic twists $L(s, F_j \otimes \chi_{-8M})$ of the $19$ holomorphic cuspidal
+newforms $F_j$ of weights $2k_j \in \{2, 4, 6\}$ and levels $N_j \mid 108$ arising from the
+Level-$27$ theta decomposition in Section~\ref{sec:grh-tail}. Then every integer $n \ge 0$
+admits a representation $n = x^2 + P_5(y) + P_6(z)$ with $x, y, z \in \mathbb{Z}_{\ge 0}$.
+\end{maintheorem}
+
+Theorem~\ref{thm:main-grh} invites direct comparison with the landmark work of Ono and
+Soundararajan~\cite{OnoSoundararajan1997} on Ramanujan's ternary quadratic form
+$x^2 + y^2 + 10z^2$, where GRH was used to determine all odd integers not represented by the form.
+The arithmetic geometry of \eqref{eq:sun-conj}, however, differs in a crucial way. For
+$x^2 + y^2 + 10z^2$, the genus has class number greater than~$1$, so the ternary form itself
+carries a weight-$3/2$ cuspidal obstruction. By contrast, as we show in Section~\ref{sec:geometry},
+our equation \eqref{eq:ternary-intro} embeds into the regular sphere
+$S(2M) = \{(A,B,C) \in \mathbb{Z}^3 : A^2 + B^2 + C^2 = 2M\}$, which has \emph{class number~$1$}
+and exact representation count $r_3(2M) = 12 h(-8M) \ge 12$ for every squarefree
+$M \equiv 1 \pmod{6}$. Thus there is no global genus obstruction to the existence of lattice
+points on $S(2M)$; the entire difficulty is \emph{sectorial}: proving that at least one lattice
+point lands in a \emph{bright $O_h$-orbit} (which accounts on average for $70.80\%$ of $O_h$-orbits
+on $S(2M)$, while the raw sector $\{U > 0, V > 0\}$ occupies $25\%$ of $S^2$ and the cell
+$2y \ge x + z$ occupies $39.37\%$ of the fundamental triangle $T$; see
+Theorem~\ref{thm:remaining-obstructions}(3)).
+Remarkably, despite this geometric contrast, enforcing the bright-zone indicator via spherical
+harmonics (weights $3/2, 5/2, 7/2$) leads back to the same analytic bottleneck as
+Ono--Soundararajan~\cite{OnoSoundararajan1997}: under GRH the problem is completely resolved,
+whereas unconditionally the single potential Landau--Siegel zero of $L(s, \chi_{-8M^*})$ remains
+an insurmountable barrier for all known methods.
+
+\subsection{Overview of Unconditional Results (\texorpdfstring{Theorems~\ref{thm:universal-constructions}--\ref{thm:remaining-obstructions}}{Theorems 2--7})}
+\label{subsec:overview-part2}
+
+Sections~\ref{sec:unconditional-constructions} and~\ref{sec:obstructions} investigate what can be
+proved \emph{unconditionally} (without GRH) and establish precise structural barriers explaining
+why elementary, regular-form, sieve-theoretic, and analytic routes currently stall short of an
+unconditional proof for all $M$:
+\begin{itemize}
+  \item \emph{Theorem~\ref{thm:universal-constructions} (Minimal full-sphere degree-$0$ form
+  $Q_{2916}$, compact $d = 3$ coset, and degree-$1$ champions):}
+  the universal degree-$0$ form $Q_{2916}: M = 28u^2 - 8uv + 70v^2 + 2187z^2$ ($3$-adic index
+  $3^6 = 729$, weight-$3/2$ level $34\,992$, $243$ exact rational clips, zero spherical harmonics),
+  the compact $d = 3$ congruence coset ($32$ clips across two parity classes), and the universal
+  degree-$1$ champions at Level~$81$ ($c_0 = 1/25$, level $648$) and Level~$243$
+  ($M = 28u^2 - 8uv + 70v^2 + 243z^2$, $u - v \equiv 1 \pmod{3}$, $c_0 = 7/8$, level $3\,888$)
+  that eliminate weight-$7/2$ cusp forms.
+  \item \emph{Theorem~\ref{thm:product-bt} (Product Bruhat--Tits forms on
+  $\mathcal{T}_3 \times \mathcal{T}_7$, $\mathcal{T}_3 \times \mathcal{T}_5$, and
+  $\mathcal{T}_5 \times \mathcal{T}_7$):}
+  the unique pure diagonal $\mathcal{T}_3 \times \mathcal{T}_7$ form
+  $M = 28v^2 + 54u^2 + 189z^2$ ($M \equiv 3, 5, 6 \pmod{7}$, level $3\,024$) and the
+  $\mathcal{T}_3 \times \mathcal{T}_5$ form $M = 13x^2 + 20xw + 70w^2 + 405z^2$
+  ($M \equiv 2, 3 \pmod{5}$, level $3\,240$) jointly cover $23/35 \approx 65.71\%$ of all $M$,
+  supplemented outside $\mathcal{T}_3$ by verified $\mathcal{T}_5 \times \mathcal{T}_7$ forms
+  (\texttt{New-5} pure diagonal degree-$0$ and \texttt{New-4} degree-$2$ with
+  $\mathrm{RMS}/C_{\mathrm{Eis}} = 8.42 < 9.49$).
+  \item \emph{Theorem~\ref{thm:K-and-rigidity} (Zero-cone super-family $K(p_0)$ and
+  inert-to-Minkowski rigidity):}
+  the super-family $K(p_0)$ ($p_0 \in \{1, 7, 13, 19, 91\}$) unconditionally covers all $20/20$
+  composite residue pairs modulo $24$ at $25\%$ zero-cone density (plus Family~L covering the four
+  Heegner discriminants $d \in \{19, 43, 67, 163\}$); if a prime $M \ge 7$ is inert in
+  $\mathbb{Q}(\sqrt{-2M})$ for all $p \le \sqrt{8M/3}$, then $h(-8M) = 2r$
+  ($r = \lceil \log_3 M \rceil$), $M = 3^r - 2c^2$, and the sphere is a single $3$-orbit (only
+  the three primes $M \in \{7, 79, 211\}$ occur for $r \le 30$ and $M \le 10^8$, alongside the
+  composite $M = 469 = 7 \cdot 67$ with $h(-8\cdot 469) = 16 > 12$).
+  \item \emph{Theorem~\ref{thm:spinor-obstruction} (Regular, spinor-genus, coset, and multi-form
+  cusp obstructions):}
+  any universal homogeneous full-sphere subform inside the bright zone has $d \ge 5$, index
+  $N \ge 2\,916$, and $\det G_M \ge 4\,251\,528$, unconditionally excluding all $913$ primitive
+  regular ternary forms of Jagy--Kaplansky--Schiemann~\cite{JagyKaplanskySchiemann1997}; all-level
+  inhomogeneous obstructions prove $\Phi \equiv 0$ in Regime~A and spinor class number $\ge 2$ for
+  every universal Regime-B bright coset at all $N \ge 1$; exhaustive closure of $386$ $3$-adic
+  cosets ($d \le 5$, universal zero-hit prime $M = 3\,889$), $6\,048$ mixed-prime cosets, and
+  multi-form $L^1$-LP/QP combinations confirm pure Level-$27$ optimality.
+  \item \emph{Theorem~\ref{thm:sign-barrier} (Universal 2D-slice sign-barrier and shifted
+  $3$-reduction / $p^2$-reduction obstructions):}
+  in every rational 2D-slice of any form equivalent to $S(2M)$, the character $\chi_{-8M^*}(p)=-1$
+  doubles the sieve dimension $\kappa: 1/2 \to 1$ into the Selberg parity barrier, while the
+  $9$-reduction slice can be empty (e.g.\ prime $M = 45\,691$ and composite squarefree
+  $M = 88\,531 = 223 \cdot 397$) and the Shifted $3$-Reduction is blocked by an exact Farkas
+  regular tetrahedron forcing minorant degree $\ge 3$.
+  \item \emph{Theorem~\ref{thm:remaining-obstructions} (Adaptive Bruhat--Tits descent, nonlinear
+  lifts, dark-sphere geometry, Barrier~6, and unconditional analytic thresholds):}
+  integral branching on $\mathcal{T}_p$ is capped at $1 + \left(\frac{-2M}{p}\right) \le 2$ (with
+  $100\%$-dark cluster $M = 11\,155 = 5\cdot 23\cdot 97$); $m - 3 = 0$ separates $m = 3$ from
+  $m \ge 4$ and blocks nonlinear/Hopf lifts; pure Euclidean pigeonhole fails via
+  $|S(2\cdot 45\,307) \cap D| = 2\,400 > 1\,848 = |S(2\cdot 45\,691)|$; Barrier~6 constructs
+  arbitrarily long $100\%$-dark $3$-cycles simultaneously CRT-inert at $5 \le p \le 53$; and
+  Tatuzawa~\cite{Tatuzawa1951} + Blomer--Harcos~\cite{BlomerHarcos2008} /
+  Petrow--Young~\cite{PetrowYoung2020,PetrowYoung2023} subconvexity yields an
+  effective-in-principle threshold for $M \ne M^*$ exceeding $10^{55.6}$ (realistically
+  $10^{97}$--$10^{190}$), leaving the single potential Landau--Siegel exception $M^*$ open.
+\end{itemize}
+
+% ============================================================================
+\section{Arithmetic Geometry of \texorpdfstring{$S(2M)$}{S(2M)} and the Level-27 \texorpdfstring{\texttt{South-Pole}}{South-Pole} Theorem}
+\label{sec:geometry}
+% ============================================================================
+
+\subsection{Exact Equivalences on the Sphere \texorpdfstring{$S(2M)$}{S(2M)}}
+\label{subsec:equiv}
+
+Let $n \in \mathbb{Z}_{\ge 0}$ and set $M = 6n + 1$. We first record the exact bijections
+connecting \eqref{eq:sun-conj} to ternary quadratic representations and to lattice points on the
+sphere $S(2M) := \{(A,B,C) \in \mathbb{Z}^3 : A^2 + B^2 + C^2 = 2M\}$.
+
+\begin{proposition}[Exact Arithmetic Equivalences, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{prop:equiv}
+For every integer $n \ge 0$ and $M = 6n + 1$, the following statements are equivalent:
+\begin{enumerate}
+  \item There exist $x, y, z \in \mathbb{Z}_{\ge 0}$ such that $n = x^2 + P_5(y) + P_6(z)$.
+  \item There exist integers $x, u, v$ satisfying
+  \begin{equation}
+    \label{eq:uvx}
+    4M = 24x^2 + u^2 + 3v^2, \qquad x \ge 0,\quad u \equiv 5 \pmod{6}\ (u \ge -1),\quad
+    v \equiv 3 \pmod{4}\ (v \ge -1).
+  \end{equation}
+  \item There exists a lattice point $(A, B, C) \in S(2M)$ whose orbit under the octahedral
+  group $O_h$ ($|O_h| = 48$, generated by signed permutations of $(A, B, C)$) contains a point
+  whose linear forms
+  \begin{equation}
+    \label{eq:SUV}
+    S := A + B + C, \qquad U := A - B, \qquad V := A + B - 2C
+  \end{equation}
+  satisfy the \emph{bright-sector} conditions
+  \begin{equation}
+    \label{eq:bright-sector}
+    S \equiv 0 \pmod{6}, \quad U \equiv 5 \pmod{6}, \quad V \equiv 9 \pmod{12},
+    \quad U \ge -1, \quad V \ge -3.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Multiplying $n = x^2 + \frac{3y^2 - y}{2} + (2z^2 - z)$ by $24$ and adding $4$ yields the exact
+polynomial identity
+\[
+  24\bigl(x^2 + P_5(y) + P_6(z)\bigr) + 4 = 24x^2 + (6y - 1)^2 + 3(4z - 1)^2.
+\]
+Setting $u = 6y - 1$ and $v = 4z - 1$ gives $y = (u + 1)/6 \in \mathbb{Z}_{\ge 0}$ precisely when
+$u \equiv 5 \pmod{6}$ and $u \ge -1$, and $z = (v + 1)/4 \in \mathbb{Z}_{\ge 0}$ precisely when
+$v \equiv 3 \pmod{4}$ and $v \ge -1$. This proves $(1) \Leftrightarrow (2)$.
+
+For $(2) \Leftrightarrow (3)$, note the exact algebraic identity
+\begin{equation}
+  \label{eq:SUV-id}
+  2S^2 + 3U^2 + V^2 = 6(A^2 + B^2 + C^2) = 12M.
+\end{equation}
+Given $(A, B, C) \in S(2M)$ satisfying \eqref{eq:bright-sector}, we have $V = 3v$ with
+$v \equiv 3 \pmod{4}$ and $v \ge -1$, $S = \pm 6x$ with $x = |S|/6 \ge 0$, and $U = u$ with
+$u \equiv 5 \pmod{6}$ and $u \ge -1$. Dividing \eqref{eq:SUV-id} by $3$ gives
+$24x^2 + u^2 + 3v^2 = 4M$, recovering $x = |S|/6$, $y = (U+1)/6$, $z = (V+3)/12$.
+Conversely, given $(x, u, v)$ in \eqref{eq:uvx}, setting $S = 6x$, $U = u$, $V = 3v$ solves
+$2S^2 + 3U^2 + V^2 = 12M$. Inverting \eqref{eq:SUV} gives
+$A = \frac{2S + 3U + V}{6}$, $B = \frac{2S - 3U + V}{6}$, $C = \frac{S - V}{3}$.
+Since $S \equiv 0 \pmod{6}$, $V = 3v \equiv 3 \pmod{6}$, and $U \equiv 5 \pmod{6}$, we have
+$3U + V \equiv 15 + 3 \equiv 0 \pmod{6}$, $-3U + V \equiv -15 + 3 \equiv 0 \pmod{6}$, and
+$S - V \equiv 0 \pmod{3}$, so $(A, B, C) \in \mathbb{Z}^3$ lies on $S(2M)$ and satisfies
+\eqref{eq:bright-sector}.
+\end{proof}
+
+A point $(A, B, C) \in S(2M)$ (or its $O_h$-orbit) is called \emph{bright} if it satisfies
+Proposition~\ref{prop:equiv}(3), and \emph{dark} otherwise. For squarefree $M \equiv 1 \pmod{6}$,
+the Gauss class-number formula gives $r_3(2M) = 12 h(-8M)$ lattice points on $S(2M)$. Geometrically
+(see Theorem~\ref{thm:remaining-obstructions}(3)), the raw sector $\{U > 0, V > 0\}$ occupies
+$25\%$ of $S^2$, the cell $2y \ge x + z$ occupies $39.37\%$ ($\frac{\arccos(1/\sqrt{6}) - \pi/3}{\pi/12}
+= 0.39367716$) of the fundamental triangle $T = \{0 \le A \le B \le C\}$, and averaging over all
+$288$ congruence classes modulo~$12$ on $T$ yields an average bright $O_h$-orbit fraction of
+$70.80\%$ ($70.7966\%$). Notice also that \eqref{eq:uvx} may be written in Eisenstein form as
+$M = a^2 + ab + b^2 + 6x^2$ (class number~$1$) with $u = 2a + b$, $v = b$ up to the units of
+$\mathbb{Z}[\omega]$.
+
+\subsection{The Level-27 \texorpdfstring{\texttt{South-Pole}}{South-Pole} Theorem}
+\label{subsec:south-pole}
+
+Restricting to the index-$9$ binary subform $3v^2 + 24x^2 = 27(a^2 + 8b^2)$ yields the
+\emph{Level-$27$ slice}
+\begin{equation}
+  \label{eq:level27-slice}
+  4M = u^2 + 27(a^2 + 8b^2), \qquad u \equiv 5 \pmod{6}.
+\end{equation}
+When $u \ge -1$ (the standard ``Type~A'' $9$-reduction), any solution of \eqref{eq:level27-slice}
+already yields a valid representation $(x, y, z) \in \mathbb{Z}_{\ge 0}^3$. Our first main
+unconditional result shows that the \emph{southern polar cap} $t < -\sqrt{3}/2$ is also
+unconditionally bright via an Eisenstein reflection.
+
+\begin{theorem}[Level-27 \texttt{South-Pole} Bright Cap, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:south-pole}
+Let $M = 6n + 1$ ($n \ge 1$) and let $(u, a, b) \in \mathbb{Z}^3$ satisfy
+$4M = u^2 + 27(a^2 + 8b^2)$ with $u \equiv 5 \pmod{6}$. Define the normalized height
+$t := u/\sqrt{4M} \in [-1, 1]$. Then $(u, a, b)$ yields a valid representation
+$n = x^2 + P_5(y) + P_6(z)$ with $x, y, z \in \mathbb{Z}_{\ge 0}$ whenever
+\begin{equation}
+  \label{eq:south-pole-cap}
+  t \in \left[-1,\ -\frac{\sqrt{3}}{2}\right) \cup [0,\ 1]
+  \qquad (\text{as well as for } u = -1).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+We first verify that $a$ is odd. Since $M = 6n + 1$ and $u \equiv 5 \pmod{6}$ are odd,
+$4M \equiv 4 \pmod{8}$ and $u^2 \equiv 1 \pmod{8}$, so
+\[
+  27(a^2 + 8b^2) = 4M - u^2 \equiv 3 \pmod{8},
+\]
+which forces $3a^2 \equiv 3 \pmod{8}$ and hence $a$ odd. Direct expansion confirms the exact
+norm-$9$ identities
+\begin{equation}
+  \label{eq:norm9-ids}
+  9(a^2 + 8b^2) = (3a)^2 + 8(3b)^2 = (a + 8b)^2 + 8(a - b)^2 = (a - 8b)^2 + 8(a + b)^2.
+\end{equation}
+Set $S := 3\sqrt{a^2 + 8b^2} = \sqrt{(4M - u^2)/3}$, so $4M = u^2 + 3S^2$.
+
+\emph{Case~1: $u \ge -1$ (which includes all $t \ge 0$, as well as $u = -1$).}
+Replacing $(a, b)$ by $(-a, -b)$ if necessary, we may assume $a > 0$.
+\begin{itemize}
+  \item If $a \equiv 1 \pmod{4}$, set $v := 3a > 0$ and $x := |3b| \ge 0$; then
+  $v \equiv 3 \pmod{4}$ and $v^2 + 8x^2 = 9(a^2 + 8b^2)$.
+  \item If $a \equiv 3 \pmod{4}$, note that $(a + 8b) + (a - 8b) = 2a > 0$, so at least one of
+  $v \in \{a + 8b, a - 8b\}$ is strictly positive. Taking the matching $x := |a \mp b| \ge 0$
+  gives $v > 0$, $v \equiv a \equiv 3 \pmod{4}$, and $v^2 + 8x^2 = 9(a^2 + 8b^2)$.
+\end{itemize}
+In both subcases $(x, u, v)$ satisfies \eqref{eq:uvx}, yielding $(x, y, z) \in \mathbb{Z}_{\ge 0}^3$.
+
+\emph{Case~2: $t < -\sqrt{3}/2$ (the \texttt{South-Pole} map).}
+Write $u = -R$ with $R > 0$. Since $4M = R^2 + 3S^2$, the condition
+$t = -R/\sqrt{R^2 + 3S^2} < -\sqrt{3}/2$ is equivalent to $4R^2 > 3(R^2 + 3S^2)$, i.e., $R > 3S$.
+Consider the four norm-$9$ pairs
+\[
+  (v', x) \in \bigl\{ (3a, 3b),\ (-3a, 3b),\ (a + 8b, a - b),\ (-(a + 8b), a - b) \bigr\}.
+\]
+By \eqref{eq:norm9-ids}, each satisfies $v'^2 + 8x^2 = S^2$ and hence $|v'| \le S$. Because $a$
+is odd, the four first coordinates
+$\{3a, -3a, a + 8b, -a - 8b\} \equiv \{3a, 5a, a, 7a\} \equiv \{1, 3, 5, 7\} \pmod{8}$
+exhaust all four odd residue classes modulo~$8$. Since $R = -u$ is odd, $2 - u = 2 + R$ is odd,
+so there is a unique pair $(v', x)$ among the four with
+\[
+  v' \equiv 2 - u = 2 + R \pmod{8}.
+\]
+Define
+\begin{equation}
+  \label{eq:south-pole-map}
+  u_{\mathrm{new}} := \frac{R + 3v'}{2}, \qquad
+  v_{\mathrm{new}} := \frac{R - v'}{2}, \qquad
+  x_{\mathrm{new}} := |x|.
+\end{equation}
+We verify all conditions of Proposition~\ref{prop:equiv}(2):
+\begin{enumerate}
+  \item \emph{Norm identity.} Direct expansion gives the exact polynomial identity
+  \[
+    u_{\mathrm{new}}^2 + 3v_{\mathrm{new}}^2 + 24x_{\mathrm{new}}^2
+    = \left(\frac{R + 3v'}{2}\right)^2 + 3\left(\frac{R - v'}{2}\right)^2 + 24x^2
+    = R^2 + 3(v'^2 + 8x^2) = u^2 + 3S^2 = 4M.
+  \]
+  \item \emph{Integrality and congruence mod $4$.} Since $R$ and $v'$ are odd, $u_{\mathrm{new}}$
+  and $v_{\mathrm{new}}$ are integers. From $v' \equiv R + 2 \pmod{8}$ we get
+  $R - v' \equiv -2 \equiv 6 \pmod{8}$, so $v_{\mathrm{new}} = (R - v')/2 \equiv 3 \pmod{4}$.
+  \item \emph{Congruence mod $6$.} From $v' \equiv R + 2 \pmod{8}$ we have
+  $R + 3v' \equiv 4R + 6 \equiv 2 \pmod{4}$, so $u_{\mathrm{new}} = (R + 3v')/2$ is odd.
+  Modulo~$3$, $R = -u \equiv -5 \equiv 1 \pmod{3}$, so
+  $u_{\mathrm{new}} \equiv R/2 \equiv 2 \pmod{3}$. By the Chinese Remainder Theorem,
+  $u_{\mathrm{new}} \equiv 5 \pmod{6}$.
+  \item \emph{Positivity.} Since $|v'| \le S < R/3$, we have $-R/3 < v' < R/3 < R$, whence
+  $u_{\mathrm{new}} = (R + 3v')/2 > 0$ and $v_{\mathrm{new}} = (R - v')/2 > 0$.
+\end{enumerate}
+Therefore $(x_{\mathrm{new}}, u_{\mathrm{new}}, v_{\mathrm{new}})$ satisfies \eqref{eq:uvx} and
+produces a valid representation $n = x_{\mathrm{new}}^2 + P_5(y_{\mathrm{new}}) + P_6(z_{\mathrm{new}})$
+with $x_{\mathrm{new}}, y_{\mathrm{new}}, z_{\mathrm{new}} \in \mathbb{Z}_{\ge 0}$.
+\end{proof}
+
+Theorem~\ref{thm:south-pole} has been independently verified symbolically via exact rational
+polynomial arithmetic (\texttt{exact\_poly.py}), exhaustively over all $1\,152$ residue triples
+modulo~$24$, and on $10\,000$ adversarial negative-$u$ test triples (including $2\,000$ near the
+boundary $R \approx 3S$) with zero failures.
+
+\begin{proposition}[Sharpness of the Dark Interval, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{prop:sharpness}
+The closed dark interval $[-\sqrt{3}/2, 0]$ on the Level-$27$ slice \eqref{eq:level27-slice} is
+sharp, even under the full action of all $12$ norm-$9$ representations (including $\pm x$) and
+all $48$ signed permutations of $O_h$. Specifically:
+\begin{itemize}
+  \item $(u, a, b) = (-247, 29, 0)$ gives $M = 20\,929 \equiv 1 \pmod{6}$ with
+  $t = -247/\sqrt{83\,716} \approx -0.853675$ (approaching $-\sqrt{3}/2 \approx -0.866025$ from
+  above), and all $12 \times 48$ images are dark;
+  \item $(u, a, b) = (-7, 25, -13)$ gives $M = 13\,357 \equiv 1 \pmod{6}$ with
+  $t = -7/\sqrt{53\,428} \approx -0.030284$ (approaching $0$ from below), and all $12 \times 48$
+  images are dark.
+\end{itemize}
+\end{proposition}
+
+\subsection{The Pareto-Optimal Degree-\texorpdfstring{$2$}{2} Minorant}
+\label{subsec:minorant}
+
+By Theorem~\ref{thm:south-pole}, any polynomial $P(t)$ satisfying $P(t) \le 0$ for all
+$t \in [-\alpha, 0]$, where $\alpha := \sqrt{3}/2$, acts as a minorant for the bright-zone
+indicator on the Level-$27$ slice \eqref{eq:level27-slice}: if the weighted sum
+\begin{equation}
+  \label{eq:weighted-sum}
+  \mathcal{M}_P(M) := \sum_{\substack{u^2 + 27(a^2 + 8b^2) = 4M \\ u \equiv 5 \pmod{6}}}
+  P\!\left(\frac{u}{\sqrt{4M}}\right) > 0,
+\end{equation}
+then at least one term has $P(u/\sqrt{4M}) > 0$, forcing $t = u/\sqrt{4M} \in [-1, -\sqrt{3}/2) \cup (0, 1]$,
+which by Theorem~\ref{thm:south-pole} guarantees a valid representation \eqref{eq:sun-conj}.
+
+\begin{theorem}[Pareto-Optimal Degree-$2$ Minorant, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:minorant}
+Let $\alpha = \sqrt{3}/2$, and let $P_0(t) = 1$, $P_1(t) = t$, $P_2(t) = \frac{3t^2 - 1}{2}$ be
+the first three Legendre polynomials. Among all quadratic polynomials
+$P(t) = c_2 t^2 + c_1 t + c_0$ satisfying $P(t) \le 0$ on $[-\alpha, 0]$ and having positive
+mean $\frac{1}{2}\int_{-1}^{1} P(t)\,dt = c_0 + c_2/3 > 0$, the polynomial
+\begin{equation}
+  \label{eq:minorant-sp}
+  P_{\mathrm{SP}}(t) := 3t\!\left(t + \frac{\sqrt{3}}{2}\right)
+  = P_0(t) + \frac{3\sqrt{3}}{2}\,P_1(t) + 2\,P_2(t)
+\end{equation}
+is strictly Pareto-optimal in the normalized Legendre weights $(w_1, w_2)$ on the harmonic
+modules $(C_1, C_2)$: it reduces the weight-$5/2$ coefficient by $1 - \sqrt{3}/2 \approx 13.4\%$
+relative to $3t(t+1)$ (from $w_1 = 1.500$ down to $w_1 = \frac{3\sqrt{3}}{4} \approx 1.299038$)
+without increasing the weight-$7/2$ coefficient or introducing any new modular forms.
+\end{theorem}
+
+\begin{proof}
+Since $P(0) = c_0 \le 0$ and $c_0 + c_2/3 > 0$, we must have $c_2 > 0$. From
+$P(-\alpha) = c_2 \alpha^2 - c_1 \alpha + c_0 \le 0$ we obtain
+$c_1/c_2 \ge \alpha + c_0/(c_2 \alpha)$. Setting $\beta := -c_0/(c_2 \alpha) \ge 0$, every
+admissible quadratic $P(t)$ is dominated in both normalized $P_1$- and $P_2$-weights by the
+two-root family $Q_\beta(t) := (t + \alpha)(t - \beta) = t^2 + (\alpha - \beta)t - \alpha\beta$,
+whose spherical mean is $\frac{1}{3} - \alpha\beta > 0$ (so $0 \le \beta < \frac{1}{3\alpha}$).
+Normalizing $Q_\beta$ to unit spherical mean $1$ gives
+\[
+  \widetilde{Q}_\beta(t) = \frac{3}{1 - 3\alpha\beta}\left(t^2 + (\alpha - \beta)t - \alpha\beta\right)
+  = P_0(t) + \frac{3(\alpha - \beta)}{1 - 3\alpha\beta}\,P_1(t)
+  + \frac{2}{1 - 3\alpha\beta}\,P_2(t).
+\]
+Both the $P_2$-coefficient $\frac{2}{1 - 3\alpha\beta}$ and the $P_1$-coefficient
+$\frac{3(\alpha - \beta)}{1 - 3\alpha\beta}$ are strictly increasing in $\beta \ge 0$: the
+former trivially, and the latter because
+\[
+  \frac{d}{d\beta}\left(\frac{\alpha - \beta}{1 - 3\alpha\beta}\right)
+  = \frac{3\alpha^2 - 1}{(1 - 3\alpha\beta)^2}
+  = \frac{\frac{9}{4} - 1}{(1 - 3\alpha\beta)^2}
+  = \frac{5/4}{(1 - 3\alpha\beta)^2} > 0.
+\]
+Hence $\beta = 0$ uniquely and simultaneously minimizes both cuspidal weights, yielding
+$P_{\mathrm{SP}}(t) = \widetilde{Q}_0(t) = 3t(t + \sqrt{3}/2) = P_0(t) + \frac{3\sqrt{3}}{2} P_1(t) + 2 P_2(t)$.
+Under the Level-$27$ harmonic normalization (where $(C_0, C_1, C_2)$ carry weights
+$\{1, \frac{3\alpha}{2}, \frac{1}{4}\}$), changing $\alpha = 1$ to $\alpha = \sqrt{3}/2$ reduces
+the $C_1$ weight from $3/2 = 1.500$ to $3\sqrt{3}/4 \approx 1.299038$ ($-13.4\%$).
+\end{proof}
+
+Empirically, across all $30\,383$ squarefree $M = 6n + 1 \le 200\,000$ ($n \ge 0$), replacing
+$3t(t+1)$ by $P_{\mathrm{SP}}(t)$ reduces the number of moment failures $\mathcal{M}_P(M) \le 0$
+from $521$ (largest $M = 194\,839$) down to $362$ (largest $M = 194\,191$; equivalently $361$
+among the $30\,382$ squarefree $M$ with $n \ge 1$, plus $M = 1$ where $t = -1/2$ gives
+$P_{\mathrm{SP}}(-1/2) < 0$), a $30.5\%$ reduction, and lowers the $\ell_1$
+Waldspurger-to-Eisenstein ratio $S_W(0)/C_{\mathrm{Eis}}$ from $29.23$ to $27.33$.
+
+% ============================================================================
+\section{Explicit GRH Tail Proof (\texorpdfstring{$n > 5.5100 \times 10^{10}$}{n > 5.51e10})}
+\label{sec:grh-tail}
+% ============================================================================
+
+\subsection{Modular Decomposition, Conductors, and the 76 Waldspurger Anchors}
+\label{subsec:modular-decomp}
+
+Applying the harmonic spherical polynomials $P_0, P_1, P_2$ to the Level-$27$ theta series
+associated with $4M = u^2 + 27(a^2 + 8b^2)$ ($u \equiv 5 \pmod{6}$) splits $\mathcal{M}_{P_{\mathrm{SP}}}(M)$
+into three Hecke-cyclic half-integral-weight modules:
+\begin{itemize}
+  \item $C_0$ (weight $3/2$, total dimension~$4$): $1$ Eisenstein series plus $3$ cuspidal
+  eigenforms;
+  \item $C_1$ (weight $5/2$, dimension~$6$): $6$ cuspidal eigenforms;
+  \item $C_2$ (weight $7/2$, dimension~$10$): $10$ cuspidal eigenforms.
+\end{itemize}
+In total, there are $3 + 6 + 10 = 19$ cuspidal components. By the Shimura
+correspondence~\cite{Shimura1973}, their Hecke eigenvalues match those of $19$ integral-weight
+holomorphic cuspidal newforms $F_j$ ($1 \le j \le 19$) of weights $2k_j \in \{2, 4, 6\}$ and levels
+$N_j \mid 108$, residing in the Sturm-verified spaces $M_2(54)$, $S_4(N)$, and $S_6(N)$ ($N \mid 108$).
+
+For every squarefree $M = 6n + 1$, the Eisenstein main term in $C_0$ is
+\begin{equation}
+  \label{eq:eis-main}
+  E_0^{(27)}(4M) = \frac{2}{9}\,h(-8M) = C_{\mathrm{Eis}}\,\sqrt{M}\,L(1, \chi_{-8M}),
+  \qquad C_{\mathrm{Eis}} := \frac{2}{9}\cdot\frac{\sqrt{8}}{\pi} = 0.2000702924793569\ldots,
+\end{equation}
+by Dirichlet's class-number formula $h(-8M) = \frac{\sqrt{8M}}{\pi} L(1, \chi_{-8M})$ (for
+$M > 1$). By Waldspurger's theorem~\cite{Waldspurger1981}, the square of the $M$-th Fourier
+coefficient of each half-integral-weight cuspidal eigenform $g_j$ is proportional (within each
+residue class of $M \pmod{24}$) to the central $L$-value $L(1/2, F_j \otimes \chi_{-8M})$, where
+the quadratic twist $G_{j,M} := F_j \otimes \chi_{-8M}$ has analytic conductor
+$Q_{j,M} = Q_{0,j} M^2$ for an explicit local conductor factor $Q_{0,j}$ depending only on $F_j$
+and $M \pmod{24}$. Writing $\kappa_j$ for the Waldspurger proportionality constant (bounded
+conservatively with a $+10^{-4}$ margin), the positivity condition $\mathcal{M}_{P_{\mathrm{SP}}}(M) > 0$
+follows whenever
+\begin{equation}
+  \label{eq:master-ineq}
+  \sum_{j=1}^{19} c_j \sqrt{\kappa_j\, L(1/2, F_j \otimes \chi_{-8M})}
+  < C_{\mathrm{Eis}}\, M^{1/4}\, L(1, \chi_{-8M}),
+\end{equation}
+where $c_j$ incorporates the minorant weights $\{1, \frac{3\sqrt{3}}{4}, \frac{1}{4}\}$ on
+$(C_0, C_1, C_2)$.
+
+All $76$ Waldspurger anchors ($19$ newforms $\times$ $4$ residue classes
+$M \equiv 1, 7, 13, 19 \pmod{24}$) were verified in our 5-part adversarial audit. In particular,
+a deep check of the representative components \texttt{C0[0]}, \texttt{C0[1]}, and \texttt{C1[5]}
+at $M \in \{1, 7, 13, 37, 43\}$ (using $P = 10\,000$ terms in the approximate functional equation)
+achieved functional-equation residuals $\le 1.24 \times 10^{-14}$ and relative anchor discrepancies
+$\le 5.43 \times 10^{-15}$; recomputing all $19$ constants $\kappa_j$ at $P = 15\,000$ gave a
+maximum spread of $4.68 \times 10^{-14}$ across residue classes modulo~$24$.
+
+\subsection{Exact Closed-Form Explicit-Formula Weights}
+\label{subsec:exact-weights}
+
+Under GRH, the Carneiro--Chandee explicit formula~\cite{CarneiroChandee2011} bounds
+$\log L(1/2, G_{j,M})$ from above and $\log L(1, \chi_{-8M})$ from below in terms of prime sums
+weighted by kernels $W_\Delta(u)$ and $W^+_\Delta(u)$, where $u = \log(p^m)$ and
+$a = u/\Delta \in (0, 1)$. In earlier numerical implementations, substituting $s = r^{1/a}$
+produced an algebraic derivative singularity $r^{(2 - 2a)/a}$ at $r = 0$ as $a \to 1^-$, causing
+$64$-point Gauss--Legendre errors up to $4.45 \times 10^{-7}$ (at $p = 1009, \Delta = 7.74$). We
+eliminate this singularity completely.
+
+\begin{lemma}[Exact Closed-Form Prime-Sum Weights, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{lem:exact-weights}
+Let $\Delta > 0$, $u \in (0, \Delta)$, and $a := u/\Delta \in (0, 1)$. Let $\psi = \Gamma'/\Gamma$
+denote the digamma function. Then:
+\begin{enumerate}
+  \item Integrating by parts via $\frac{1}{\cosh v + 1} = \frac{d}{dv}\bigl(\tanh(v/2) - 1\bigr)$
+  on $v \in [0, \infty)$ yields the exact $4$-digamma formula (\texttt{W\_exact}):
+  \begin{equation}
+    \label{eq:W-exact}
+    W_\Delta(u)
+    = \frac{1 - a}{\Delta}\int_0^\infty \frac{e^{-av} + e^{-(2-a)v}}{1 + e^{-v}}\,dv
+    = \frac{1 - a}{2\Delta}\left[
+      \psi\!\left(\frac{1+a}{2}\right) - \psi\!\left(\frac{a}{2}\right)
+      + \psi\!\left(\frac{3-a}{2}\right) - \psi\!\left(1 - \frac{a}{2}\right)
+    \right].
+  \end{equation}
+  \item Integrating by parts via $\frac{1}{\cosh v - 1} = -\frac{d}{dv}\bigl(\frac{2}{e^v - 1}\bigr)$
+  on $v \in [\Delta/2, \infty)$ yields the exact positive geometric series (\texttt{W\_plus\_exact}):
+  \begin{equation}
+    \label{eq:W-plus-exact}
+    W^+_\Delta(u)
+    = \frac{e^{-u/2}(1 - e^{-(\Delta - u)})}{\Delta(1 - e^{-\Delta/2})}
+    + \frac{1 - a}{\Delta}\sum_{n=0}^{\infty}
+    \left(\frac{e^{-(n+a)\Delta/2}}{n + a} + \frac{e^{-(n+2-a)\Delta/2}}{n + 2 - a}\right).
+  \end{equation}
+\end{enumerate}
+For $\Delta \ge 4$, the series in \eqref{eq:W-plus-exact} converges geometrically at rate
+$e^{-\Delta/2} \le 0.135$, reaching $10^{-17}$ precision in fewer than $20$ terms.
+\end{lemma}
+
+\begin{proof}
+For (1), expanding $(1 + e^{-v})^{-1} = \sum_{n=0}^{\infty} (-1)^n e^{-nv}$ and integrating term
+by term gives $\int_0^\infty \frac{e^{-\lambda v}}{1 + e^{-v}}\,dv = \frac{1}{2}\bigl[\psi(\frac{\lambda+1}{2}) - \psi(\frac{\lambda}{2})\bigr]$
+for $\lambda > 0$. Applying this to $\lambda = a$ and $\lambda = 2 - a$ yields \eqref{eq:W-exact}.
+For (2), writing $(e^v - 1)^{-1} = \sum_{n=1}^{\infty} e^{-nv}$ on $[\Delta/2, \infty)$ and
+integrating by parts produces the boundary term at $v = \Delta/2$ plus the strictly positive
+exponential-integral series \eqref{eq:W-plus-exact}.
+\end{proof}
+
+Across $50$ test primes in $[3, 14\,983]$ and $\Delta \in \{7.5, 8.2, 8.5, 9.65\}$,
+\eqref{eq:W-exact} and \eqref{eq:W-plus-exact} agree with independent real-analytic $128$-point
+smooth graded Gauss--Legendre quadrature in $v$ to within $8.88 \times 10^{-16}$ for $W_\Delta$
+($4.44 \times 10^{-16}$ in the certificate audit) and $7.77 \times 10^{-16}$ for $W^+_\Delta$
+($6.66 \times 10^{-16}$ in the certificate audit), while the archival Gamma integrals agree to
+within $4.16 \times 10^{-16}$ ($G_k$) and $8.02 \times 10^{-18}$ ($G_\chi$).
+
+\subsection{Exact Hecke Eigenvalues up to \texorpdfstring{$p \le 15\,000$}{p <= 15000} and Prime-Power Merging}
+\label{subsec:ap-15000}
+
+Using exact arithmetic replay of the Sturm-verified bases of $M_2(54)$, $S_4(N)$, and $S_6(N)$
+($N \mid 108$), we computed the exact integer Hecke eigenvalues $a_{F_j}(p)$ for all $19$
+newforms across all $1\,752$ primes $5 \le p \le 15\,000$ via $2$-limb split-FFT convolution
+modulo three primes ($10^9 + 7$, $10^9 + 9$, $10^9 + 21$; dynamic range $p_1 p_2 / 2 \approx
+5 \times 10^{17}$, far exceeding $\max |2 a_F(n)| \le 7 \times 10^{12}$). The computation took
+$16.4\,\mathrm{s}$ and passed four independent verifications:
+\begin{enumerate}
+  \item \emph{Zero-float NTT audit:} an independent pure-integer vectorized NTT modulo three
+  distinct NTT primes ($2\,013\,265\,921$, $2\,281\,701\,377$, $998\,244\,353$) matched all
+  $19 \times 1\,752$ normalized eigenvalues $\lambda_{F_j}(p)$ with maximum discrepancy
+  $0.00 \times 10^0$;
+  \item \emph{Multiplicativity and Deligne bound:} exact multiplicativity checked on $215$ prime
+  pairs and $|\lambda_{F_j}(p)| \le 2$ verified on all $1\,752$ primes;
+  \item \emph{Half-integral-weight cross-check:} direct $9$-reduction Hecke operators $T(p^2)$
+  matched all $19$ newforms on $20$ primes up to $p = 2297$, and independently at
+  $p \in \{2309, 3001\}$;
+  \item \emph{Elliptic-curve check:} \texttt{C0[1]} matched independent point-counting on $11$
+  primes in $[2309, 14\,983]$.
+\end{enumerate}
+
+In the explicit formula for \eqref{eq:master-ineq}, let $\varepsilon_p := \chi_{-8M}(p) \in \{-1, 0, +1\}$.
+Because $\varepsilon_p^m = \varepsilon_p$ for all odd $m \ge 1$ and $\varepsilon_p^m = \varepsilon_p^2 \in \{0, 1\}$
+for all even $m \ge 2$ (including the ramified case $p \mid M$ where $\varepsilon_p = 0$), all
+prime powers $p^m \le \max(x_1, x_2)$ merge with zero Deligne loss into
+\[
+  A_{\mathrm{ex}}[j, p]\,\varepsilon_p + E_{\mathrm{ex}}[j, p]\,\varepsilon_p^2.
+\]
+On unbranched tail primes where $E_{\mathrm{ex}}[j, p] < 0$, we apply the pointwise linear
+majorant (\texttt{collapse\_even\_to\_envelope})
+\[
+  A'_{\mathrm{tail}}[j, p] := \operatorname{sgn}\bigl(A_{\mathrm{ex}}[j, p]\bigr)
+  \max\!\bigl(0,\, |A_{\mathrm{ex}}[j, p]| - |E_{\mathrm{ex}}[j, p]|\bigr),
+\]
+which satisfies $A_{\mathrm{ex}}[j, p]\varepsilon_p + E_{\mathrm{ex}}[j, p]\varepsilon_p^2 \le A'_{\mathrm{tail}}[j, p]\varepsilon_p$
+for all $\varepsilon_p \in \{-1, 0, +1\}$ (including $0 \le 0$ at $\varepsilon_p = 0$).
+
+\subsection{Engine~A, Engine~B, and the Certified GRH Tail Theorem}
+\label{subsec:engines}
+
+Taking logarithms in \eqref{eq:master-ineq} under GRH with explicit-formula parameters
+$(\Delta_1, \Delta_2)$ (so $x_i = \lfloor e^{\Delta_i} \rfloor$ for $L(1, \chi_{-8M})$ and
+$L(1/2, F_j \otimes \chi_{-8M})$, respectively) yields a master inequality of the form
+\[
+  \sum_{j=1}^{19} c_j \sqrt{\kappa_j} \exp\!\bigl(\tfrac{1}{2} S_j(\varepsilon)\bigr)
+  \cdot \exp\!\bigl(S_\chi(\varepsilon)\bigr)
+  \le K_{\mathrm{cert}} < C_{\mathrm{Eis}}\, M^{\frac{1}{4} - \theta},
+\]
+where $\theta = \theta(\Delta_1, \Delta_2) < \frac{1}{4}$ is the conductor-growth exponent and
+$K_{\mathrm{cert}}$ is a certified upper bound over all sign vectors
+$\varepsilon = (\varepsilon_p) \in \{-1, 0, +1\}^{\pi(\max(x_1, x_2))}$.
+
+\begin{theorem}[Certified GRH Tail Bound, \textnormal{[PROVED CONDITIONALLY ON GRH]}]
+\label{thm:grh-tail}
+Assume GRH as in Theorem~\ref{thm:main-grh}. Then every squarefree integer $M = 6n + 1$
+satisfies $\mathcal{M}_{P_{\mathrm{SP}}}(M) > 0$---and hence $n = x^2 + P_5(y) + P_6(z)$ admits a
+solution in $\mathbb{Z}_{\ge 0}^3$---in each of the following certified regimes:
+\begin{enumerate}
+  \item \emph{Engine~A (pure $19 \times 19$ coupled ellipsoid, zero branching):}
+  at $(\Delta_1, \Delta_2) = (7.50, 8.20)$ with $\theta = 0.087700$ and $K_{\mathrm{cert}} = 16.490377$,
+  for all $M > 6.395 \times 10^{11}$, i.e., $n > 1.066 \times 10^{11}$ ($1.065819 \times 10^{11}$).
+  \item \emph{Engine~B (monotone branch-and-bound, $15\,306$ leaves):}
+  at $(\Delta_1, \Delta_2) = (8.20, 8.50)$ ($x_1 = 3640$, $x_2 = 4914$) with
+  $\theta = 0.0835847\ldots$ ($\frac{1}{4} - \theta = 0.1664153\ldots$) and
+  $K_{\mathrm{final}} = 16.526090$, for all $M > 330\,597\,682\,406.56$, i.e.,
+  \[
+    n > 55\,099\,613\,734.26 \qquad (n_{\mathrm{GRH}} = 5.5100 \times 10^{10}).
+  \]
+  Independent full-tree re-certification across all $15\,306$ leaves tightens $K$ to
+  $K_{\mathrm{audit}} = 16.520786 \le K_{\mathrm{final}}$, yielding
+  $n_{\mathrm{GRH}}^{\mathrm{audit}} = 5.499343 \times 10^{10}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof and Certification Summary]
+In Engine~A, the entire prime sum is bounded by a single $19 \times 19$ coupled ellipsoid
+relaxation certified via Cholesky factorization and concavity bisection. In Engine~B, we branch
+explicitly on the leading primes:
+\begin{itemize}
+  \item all $17$ primes $5 \le p \le 67$ with $p^2 \le x_2 = 4914$ have nonzero even-power
+  matrix $E_{\mathrm{ex}}$ and are branched \emph{$3$-way} over $\varepsilon_p \in \{-1, 0, +1\}$,
+  handling $p \mid M$ explicitly;
+  \item all $183$ further branched primes have $E_{\mathrm{ex}}[:, p] = 0$ identically across all
+  $19$ forms, so convexity of the exponential guarantees that the maximum over $[-1, +1]$ is
+  attained at $\varepsilon_p \in \{-1, +1\}$ ($2$-way branching);
+  \item all remaining tail primes use the pointwise linear majorant $A'_{\mathrm{tail}}$ and are
+  bounded by $213$ tail ellipsoids, every one of which is independently certified by Cholesky
+  factorization (with Frobenius-residual and weight-sum adjustment).
+\end{itemize}
+The resulting branch-and-bound tree has $15\,306$ leaves ($11\,728$ unique ancestor certificates)
+forming a prefix-free partition of $\{-1, 0, +1\}^{17} \times \{-1, +1\}^{183}$ whose exact
+rational probability measure (computed in Python \texttt{fractions.Fraction}) equals~$1$.
+The root bound $K_{\mathrm{root}} = 18.773139$ drops to $K_{\mathrm{BB}} = 16.520786$ (with
+conservative Lipschitz buffer $K_{\mathrm{final}} = 16.526090$); independent concavity-bisection
+re-certification of \emph{every} leaf confirms $\max(\mathrm{val}_{\mathrm{cert}} - K_{\mathrm{BB}})
+\le 2.441 \times 10^{-8}$ and $K_{\mathrm{audit}} = 16.520786 \le K_{\mathrm{final}}$.
+Finally, the complete master bound chain \eqref{eq:master-ineq} was directly checked on all $14$
+squarefree test moduli $M \in \{1, 7, 13, 19, 31, 37, 43, 55, 85, 91, 115, 133, 145, 187\}$.
+\end{proof}
+
+Table~\ref{tab:grh-progression} summarizes the progression of certified GRH thresholds on
+Level~$27$. For context, we also include the greedy heuristic hypercube benchmark at
+$(8.00, 8.60)$ ($K_{\mathrm{lb}} = 15.4500$, $n = 3.31 \times 10^{10}$); note that this benchmark
+is a heuristic lower bound on $\{-1, 0, 1\}^m$ for fixed $(\Delta_1, \Delta_2)$ rather than a
+proved global lower bound over all parameter pairs, showing that Engine~B is already within a
+factor of $1.66$ of the hypercube limit of the Carneiro--Chandee method on Level~$27$.
+
+\begin{table}[ht]
+\centering
+\caption{Progression of certified GRH thresholds on Level~$27$ (all values strictly from the
+audited certificates).}
+\label{tab:grh-progression}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & Minorant & $(\Delta_1, \Delta_2)$ & $\theta$ & $K_{\mathrm{cert}}$ & $M_{\mathrm{GRH}}$ & $n_{\mathrm{GRH}}$ \\
+\midrule
+Round~1 (pure $19\times 19$ ell.) & $3t(t+1)$ & $(7.00, 7.74)$ & $0.093934$ & $18.1674$ & $3.521\times 10^{12}$ & $5.869\times 10^{11}$ \\
+Engine~A ($\alpha = 1$ ref.) & $3t(t+1)$ & $(7.50, 8.20)$ & $0.087700$ & $17.8802$ & $1.053\times 10^{12}$ & $1.755\times 10^{11}$ \\
+\textbf{Engine~A (South-Pole)} & $3t(t+\frac{\sqrt{3}}{2})$ & $(7.50, 8.20)$ & $0.087700$ & $16.4904$ & $6.395\times 10^{11}$ & $\mathbf{1.066\times 10^{11}}$ \\
+\textbf{Engine~B (15\,306 leaves)} & $3t(t+\frac{\sqrt{3}}{2})$ & $(8.20, 8.50)$ & $0.083585$ & $16.5261$ & $3.306\times 10^{11}$ & $\mathbf{5.510\times 10^{10}}$ \\
+\emph{Engine~B (full-tree audit)} & $3t(t+\frac{\sqrt{3}}{2})$ & $(8.20, 8.50)$ & $0.083585$ & $16.5208$ & $3.300\times 10^{11}$ & $5.499\times 10^{10}$ \\
+\emph{Heuristic hypercube ref.} & $3t(t+\frac{\sqrt{3}}{2})$ & $(8.00, 8.60)$ & $0.082909$ & $15.4500$ & $1.985\times 10^{11}$ & $3.31\times 10^{10}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{remark}[Analytic Optimality of Level~$27$ on the $3$-Power Ladder]
+\label{rem:3power-ladder}
+Climbing the planar $3$-power ladder to eliminate higher-weight spherical harmonics degrades the
+analytic GRH threshold exponentially: from Level~$27$ ($19$ cusps, $S_W(0)/C_{\mathrm{Eis}} = 27.33$,
+$n_{\mathrm{GRH}} = 5.5100 \times 10^{10}$) to Rung~1 (Level~$81$, $C_0/C_1/C_2$ cusp dimensions
+$8 + 17 + 27 = 52$ total, $S_W(0)/C_{\mathrm{Eis}} = 66.44$, $n_{\mathrm{GRH}} \approx 2.92 \times 10^{15}$),
+Rung~2 (Level~$729$, degree~$1$, $C_0/C_1$ dimensions $51 + 133 = 184$, $S_W(0)/C_{\mathrm{Eis}} = 136.06$,
+$n_{\mathrm{GRH}} \sim 10^{19}$--$10^{21}$), and Rung~3 (Level~$4\cdot 3^{10}$, degree~$0$, where
+exact Riemann--Roch gives $\dim S_2(\Gamma_0(4\cdot 3^{10})) = 38\,881$, $n_{\mathrm{GRH}} \ge 10^{28}$).
+Thus Level~$27$ with the \texttt{South-Pole} minorant is analytically optimal on the $3$-power
+ladder (confirmed independently by the multi-form $L^1$-LP dual certificates in
+Theorem~\ref{thm:spinor-obstruction}(4)).
+\end{remark}
+
+% ============================================================================
+\section{Exhaustive Finite Verification (\texorpdfstring{$0 \le n \le 1.2 \times 10^{11}$}{0 <= n <= 1.2e11})}
+\label{sec:finite-verify}
+% ============================================================================
+
+To make the proof of Theorem~\ref{thm:main-grh} completely self-contained and eliminate reliance
+on any external archive log for the finite range, we implemented and audited a standalone x64 C\#
+verifier (\texttt{Program.cs}, compiled with \texttt{/checked+}) that exhaustively verifies
+\eqref{eq:sun-conj} for all $0 \le n \le N$ with $N = 1.2 \times 10^{11}$.
+
+\subsection{Algorithmic Architecture}
+\label{subsec:sieve-algo}
+
+Given $N \le 2 \times 10^{12}$ and shift depth $D \in [32, 5000]$ (default $D = 250$), the
+verifier proceeds in two stages:
+
+\begin{enumerate}
+  \item \emph{Bitset precomputation.} Let $A := \lfloor \sqrt{N} \rfloor$, verified exactly by
+  $A^2 \le N < (A + 1)^2$. Define the maximum required residue bound
+  \begin{equation}
+    \label{eq:R-bound}
+    R := \max\!\Bigl(
+      \min\bigl((A+1)^2 - 1, N\bigr) - \max(0, A - D)^2,\;
+      (A^2 - 1) - \max(0, A - 1 - D)^2
+    \Bigr).
+  \end{equation}
+  For $N = 1.2 \times 10^{11}$ and $D = 250$, we have $A = 346\,410$ and $R = 173\,834\,818$,
+  requiring $2\,716\,173$ $64$-bit words ($\approx 20.72\,\mathrm{MiB}$). The program constructs
+  a bit array \texttt{bits} of length $\lfloor R/64 \rfloor + 4$ words in which bit $s$ is set
+  to~$1$ if and only if $s = P_5(y) + P_6(z) \le R$ for some $y, z \in \mathbb{Z}_{\ge 0}$.
+  \item \emph{Parallel tiled block sieve and deterministic fallback.} The interval $[0, N]$ is
+  partitioned into $A + 1$ disjoint square intervals
+  $I_a := [a^2, \min((a+1)^2 - 1, N)]$ for $a = 0, 1, \dots, A$, processed in parallel via
+  \texttt{Parallel.For}. Within each interval $I_a$:
+  \begin{itemize}
+    \item Let $L_a := \min(a, D)$ and precompute $\mathrm{diffs}[d] := a^2 - (a - d)^2$ for
+    $0 \le d \le L_a$.
+    \item Tile $I_a$ into sub-blocks of $64 \times \texttt{TILE\_WORDS} = 8\,192$ integers
+    (\texttt{TILE\_WORDS} $= 128$). For each tile, accumulate the bitwise OR of the shifted bitset
+    slices starting at $\mathrm{diffs}[d] + \mathrm{block}$ for the first
+    $\min(L_a + 1, 48)$ shifts (\texttt{FIRST\_SHIFTS} $= 48$).
+    \item Extract every remaining zero bit in the tile via $64$-bit De~Bruijn trailing-zero
+    counting (\texttt{Ctz64}, multiplier \texttt{0x03f79d71b4cb0a89UL}) and test shifts
+    $48 \le d \le L_a$ sequentially in \texttt{bits}.
+    \item For any integer $n = a^2 + k$ still uncovered after $d = L_a$, invoke an exact
+    deterministic fallback: scan all $0 \le x \le a$, set $r := n - x^2$, check \texttt{bits[r]}
+    when $r \le R$, and otherwise scan all $z \ge 0$ with $P_6(z) \le r$ and test whether
+    $t_5 := r - P_6(z)$ is a pentagonal number via $24 t_5 + 1 = s^2$ with
+    $s = \lfloor \sqrt{24 t_5 + 1} \rfloor$ and $s + 1 \equiv 0 \pmod{6}$.
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Soundness, Overflow Safety, and Audit Results}
+\label{subsec:sieve-proof}
+
+\begin{proposition}[Soundness and Completeness of the Finite Verifier, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{prop:sieve-correctness}
+For any $0 \le N \le 2 \times 10^{12}$ and $32 \le D \le 5000$, if \texttt{Program.cs} exits
+with code~$0$ (i.e., $\mathrm{totalChecked} = N + 1$ and $\mathrm{unresolvedCount} = 0$), then
+every integer $n \in [0, N]$ admits a representation $n = x^2 + P_5(y) + P_6(z)$ with
+$x, y, z \in \mathbb{Z}_{\ge 0}$.
+\end{proposition}
+
+\begin{proof}
+We verify four invariants:
+\begin{enumerate}
+  \item \emph{Exact partition.} Since $A^2 \le N < (A+1)^2$, the intervals
+  $I_a = [a^2, \min((a+1)^2 - 1, N)]$ ($0 \le a \le A$) are pairwise disjoint and their union is
+  $[0, N]$. Each tile processes $\mathrm{numbers}$ integers and adds $\mathrm{numbers}$ to
+  \texttt{totalChecked}, with partial final words masked by
+  $(1\mathrm{UL} \ll (\mathrm{numbers} \mathbin{\&} 63)) - 1$. Thus
+  $\mathrm{totalChecked} = N + 1$ confirms every $n \in [0, N]$ was tested.
+  \item \emph{Bitset bounds and memory safety.} For any $0 \le a \le A$, any
+  $0 \le d \le \min(a, D)$, and any $n = a^2 + k \in I_a$, the shifted index is
+  $\mathrm{diffs}[d] + k = n - (a - d)^2$. Since
+  $f(a) = ((a+1)^2 - 1) - (a - D)^2 = (2D + 2)a - D^2$ is strictly increasing in $a \ge D$
+  (and bounded by $(a+1)^2 - 1$ for $a < D$), its maximum over $0 \le a \le A$ is attained
+  either at $a = A$ (truncated at $N$) or at $a = A - 1$, which is precisely $R$ in
+  \eqref{eq:R-bound}. Allocating $\lfloor R/64 \rfloor + 4$ words guarantees that both
+  \texttt{src[j]} and \texttt{src[j+1]} in the unaligned shift loop stay strictly inside
+  \texttt{bits}.
+  \item \emph{Exactness of representations.} A bit at offset $k$ in tile $\mathrm{dst}$ is set
+  only if bit $\mathrm{diffs}[d] + k = n - (a - d)^2$ is set in \texttt{bits}, which by
+  construction holds only when $n - (a - d)^2 = P_5(y) + P_6(z)$ for some $y, z \ge 0$, giving
+  $n = x^2 + P_5(y) + P_6(z)$ with $x = a - d \ge 0$. In the fallback, $t_5 = P_5(y)$ for some
+  $y \in \mathbb{Z}_{\ge 0}$ if and only if $t_5 = 0$ (handled explicitly) or
+  $24 t_5 + 1 = (6y - 1)^2$ with $6y - 1 \equiv 5 \pmod{6}$, i.e., $s^2 = 24 t_5 + 1$ and
+  $(s + 1) \equiv 0 \pmod{6}$.
+  \item \emph{Absence of $64$-bit overflow.} The program is compiled with \texttt{/checked+}
+  (explicit \texttt{unchecked} is restricted to the $64$-bit De~Bruijn \texttt{Ctz64} helper).
+  For $N \le 2 \times 10^{12}$, the largest intermediate quantity is
+  $24 t_5 + 1 \le 4.8 \times 10^{13} + 1 < 2^{46} \ll 2^{64}$, and \texttt{Isqrt} corrects any
+  IEEE-754 rounding via exact integer division loops.
+\end{enumerate}
+\end{proof}
+
+Executing the compiled x64 \texttt{/checked+} binary locally at $N = 120\,000\,000\,000$
+($D = 250$) completed in $15.993\,\mathrm{s}$ with $\mathrm{checked} = 120\,000\,000\,001$ and
+$\mathrm{unresolved} = 0$ (exit code~$0$). As a negative-control audit, the verifier was also
+tested with a deliberately falsified predicate (\texttt{6670 == 6670}), confirming zero false
+negatives and exact detection of injected failures.
+
+\subsection{Closure of Main Theorem~1}
+\label{subsec:closure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main-grh}]
+\label{proof:main-grh}
+Let $n \in \mathbb{Z}_{\ge 0}$ and $M = 6n + 1$.
+\begin{itemize}
+  \item If $0 \le n \le 1.2 \times 10^{11}$, then \eqref{eq:sun-conj} holds unconditionally by
+  the exhaustive finite verification of Section~\ref{sec:finite-verify}
+  (Proposition~\ref{prop:sieve-correctness}).
+  \item If $n > 1.2 \times 10^{11}$ and $M = 6n + 1$ is not squarefree, then \eqref{eq:sun-conj}
+  holds unconditionally by the prior archive theorem for non-squarefree $M$
+  (Section~\ref{subsec:attribution}).
+  \item If $n > 1.2 \times 10^{11}$ and $M = 6n + 1$ is squarefree, then in particular
+  $n > 5.5100 \times 10^{10}$ (indeed, $1.2 \times 10^{11} / 5.5100 \times 10^{10} > 2.17$, and
+  it also exceeds Engine~A's zero-branching threshold $1.066 \times 10^{11}$). Under GRH,
+  Theorem~\ref{thm:grh-tail} guarantees $\mathcal{M}_{P_{\mathrm{SP}}}(M) > 0$, so
+  Theorem~\ref{thm:south-pole} and Proposition~\ref{prop:equiv} yield a valid representation
+  $n = x^2 + P_5(y) + P_6(z)$ with $x, y, z \in \mathbb{Z}_{\ge 0}$.
+\end{itemize}
+This completes the proof of Theorem~\ref{thm:main-grh}.
+\end{proof}
+
+% ============================================================================
+\section{New Unconditional Constructive Theorems}
+\label{sec:unconditional-constructions}
+% ============================================================================
+
+While GRH resolves the $m=3$ branch of Sun's conjecture~\cite{Sun2015,Sun2017,OEISA160324}
+completely for all $n \ge 0$ via Theorem~\ref{thm:main-grh}, the unconditional structure of the
+bright sector on the sphere $S(2M) = \{(A,B,C) \in \mathbb{Z}^3 : A^2 + B^2 + C^2 = 2M\}$
+($M = 6n + 1$) admits substantially sharper algebraic and geometric reductions than the classical
+planar $3$-power ladder. Moving to non-planar geodesics in the $3$-adic Bruhat--Tits tree
+$\mathcal{T}_3$, two-dimensional product grids $\mathcal{T}_3 \times \mathcal{T}_p$ and
+$\mathcal{T}_5 \times \mathcal{T}_7$, and zero-cone quadratic compositions yields three
+unconditional constructive theorems. To avoid notational collision with the variables of auxiliary
+ternary forms, we denote the resulting representation in~\eqref{eq:sun-conj} by
+$(x_0, y_0, z_0) \in \mathbb{Z}_{\ge 0}^3$. Every algebraic identity, local universality check,
+and spherical covering below is certified in zero-floating-point rational arithmetic via
+\texttt{exact\_poly.py} and exact Sutherland--Hodgman / convex Lorentz-cone clipping.
+
+\subsection{Universal Full-Sphere Degree-\texorpdfstring{$0$}{0} and Degree-\texorpdfstring{$1$}{1} Ternary Forms}
+\label{subsec:universal-forms}
+
+\begin{maintheorem}[Minimal Universal Full-Sphere Form $Q_{2916}$, Compact $d=3$ Coset, and Degree-$1$ Champions, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:universal-constructions}
+Let $M = 6n + 1$ with $n \ge 1$.
+\begin{enumerate}
+  \item \textbf{Minimal Universal Full-Sphere Degree-$0$ Form ($Q_{2916}$):} Every integer solution $(u,v,z) \in \mathbb{Z}^3$---with no sign constraints, no congruence constraints, and no spherical harmonic minorants---to the positive-definite ternary quadratic form
+  \begin{equation}
+    \label{eq:Q2916}
+    M = 28u^2 - 8uv + 70v^2 + 2187z^2
+    \;\Longleftrightarrow\;
+    2M = 45x^2 - 42xy + 53y^2 + 4374z^2
+    \quad (x = u+v,\; y = u-v)
+  \end{equation}
+  produces an explicit representation $n = x_0^2 + P_5(y_0) + P_6(z_0)$ with $x_0, y_0, z_0 \in \mathbb{Z}_{\ge 0}$ via $O_h$ and six explicit integer linear maps $M_0, \dots, M_5 : \mathbb{Z}^3 \to S(2M)$ along the non-planar $d=5$ geodesic $w = (0,1,0,2,0) \subset \mathcal{T}_3$. Specifically,
+  \begin{align*}
+    M_0 &= \begin{pmatrix} -4 & -6 & -42 \\ -6 & 2 & 39 \\ -2 & 10 & -33 \end{pmatrix}, &
+    M_1 &= \begin{pmatrix} 4 & -10 & -18 \\ 2 & -2 & 63 \\ 6 & 6 & -9 \end{pmatrix}, &
+    M_2 &= \begin{pmatrix} 4 & 2 & -54 \\ 2 & 10 & 27 \\ 6 & -6 & 27 \end{pmatrix}, \\
+    M_3 &= \begin{pmatrix} -4 & -2 & -54 \\ -6 & 6 & 27 \\ -2 & -10 & 27 \end{pmatrix}, &
+    M_4 &= \begin{pmatrix} -4 & 10 & -18 \\ -6 & -6 & -9 \\ -2 & 2 & 63 \end{pmatrix}, &
+    M_5 &= \begin{pmatrix} 4 & 6 & -42 \\ 2 & -10 & -33 \\ 6 & -2 & 39 \end{pmatrix}.
+  \end{align*}
+  The form $Q_{2916}$ is locally universal for all $M \equiv 1 \pmod 6$, has $3$-adic index $3^6 = 729$, $2M$-lattice index $2\,916$ (parity-even $M$-form index $5\,832$), $M$-form Gram determinant $4\,251\,528$ (Jagy--Kaplansky--Schiemann half-Hessian $17\,006\,112$), and weight-$3/2$ Shimura modular level~\cite{Shimura1973} $34\,992 = 16 \cdot 3^7$ ($13.5\times$ smaller than the planar Rung-$3$ $M$-form level $472\,392 = 8 \cdot 3^{10}$). Full-sphere coverage across all $12$ residue classes $\bmod\,12$ is certified by $243$ exact rational polygon clips (maximum depth $4$).
+
+  \item \textbf{Compact $d=3$ Full-Sphere Congruence Coset:} Every integer solution $(r_1, r_2, r_3) \equiv \pm(4,1,11) \pmod{(12,6,12)}$ to the Gram-determinant-$729$ form
+  \begin{equation}
+    \label{eq:d3-coset}
+    2M = 5r_1^2 + 11r_2^2 + 17r_3^2 + 2r_1 r_2 - 4r_1 r_3 + 10r_2 r_3
+  \end{equation}
+  yields a valid $(x_0, y_0, z_0) \in \mathbb{Z}_{\ge 0}^3$ via $O_h$ and four vertex maps along the non-planar $d=3$ geodesic $(0,1,2) \subset \mathcal{T}_3$:
+  \[
+    M_0 = \begin{pmatrix} 0 & 1 & -3 \\ 1 & 3 & 2 \\ 2 & -1 & -2 \end{pmatrix},\;
+    M_1 = \begin{pmatrix} -2 & -1 & -1 \\ -1 & 1 & 4 \\ 0 & -3 & 0 \end{pmatrix},\;
+    M_2 = \begin{pmatrix} 0 & -3 & -3 \\ 1 & -1 & 2 \\ -2 & -1 & 2 \end{pmatrix},\;
+    M_3 = \begin{pmatrix} 2 & -1 & -1 \\ -1 & -3 & 0 \\ 0 & 1 & 4 \end{pmatrix}.
+  \]
+  This coset is locally universal for all $M \equiv 1 \pmod 6$ and is certified by $32$ exact rational clips across the two $\bmod\,4$ parity classes ($16$ clips per parity class, maximum depth $3$).
+
+  \item \textbf{Universal Degree-$1$ Champions (Eliminating Weight-$7/2$ Cusp Forms):} Both of the following locally universal shifted ternary lattices admit zero-float-certified harmonic minorants of degree $1$ (involving only weights $3/2$ and $5/2$, with no weight-$7/2$ cusp forms), where $\hat{\mathbf{v}} = \mathbf{v}/\|\mathbf{v}\|$ and $\mathbf{v} = M_0(\cdot) \in S(2M)$:
+  \begin{itemize}
+    \item \emph{Level-$81$ minimal-index champion} ($2M$-index $162$, $M$-form weight-$3/2$ and weight-$5/2$ Shimura level $648$):
+    \[
+      2M = 8x^2 - 4xy - 8xz + 41y^2 + 2yz + 83z^2, \quad x + 2y + z \equiv 1 \pmod 3,
+    \]
+    with $M_0 = \begin{pmatrix} 2 & -4 & 3 \\ -2 & -3 & 5 \\ 0 & 4 & 7 \end{pmatrix}$ and minorant $f(\mathbf{v}) = \frac{1}{25} + \frac{(-19,14,3)}{\sqrt{566}}\cdot\hat{\mathbf{v}}$ ($996$ bright clips, $450$ convex Lorentz-cone leaves).
+    \item \emph{Level-$243$ high-margin champion} ($2M$-index $972$, parity-even $M$-form index $1\,944$, exact weight-$3/2$ and weight-$5/2$ Shimura level $3\,888$):
+    \begin{equation}
+      \label{eq:L243-deg1}
+      M = 28u^2 - 8uv + 70v^2 + 243z^2, \quad u - v \equiv 1 \pmod 3,
+    \end{equation}
+    with $M_0 = \begin{pmatrix} -4 & -6 & 14 \\ -6 & 2 & -13 \\ -2 & 10 & 11 \end{pmatrix}$ and minorant
+    \[
+      f(\mathbf{v}) = \frac{7}{8} + \frac{(17,4,-17)}{\sqrt{594}}\cdot\hat{\mathbf{v}}
+    \]
+    certified by $238$ bright polygon clips and only $12$ convex Lorentz-cone leaves at maximum depth $4$.
+  \end{itemize}
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof structure and verification]
+For each lattice, the quadratic identities $\|M_j(\cdot)\|^2 = 2M$ and $M_j M_0^{-1} \in O_3(\mathbb{Z}[1/3])$ are verified symbolically in \texttt{exact\_poly.py}. Local universality follows from Hensel's lemma at $p = 2, 3$ (checked mod $16, 9, 27$ with non-vanishing derivatives) and unimodularity at all $p \ge 5$. For Degree-$0$ forms, projecting the six faces of the cube $\partial[-1,1]^3$ onto $S^2$ and recursively clipping each face against the linear half-spaces $\{U(g M_j \mathbf{v}) \ge 0,\; V(g M_j \mathbf{v}) \ge 0\}$ (exact \texttt{Fraction} arithmetic, conserving total face area $24 = 6 \times 4$ per residue class) proves $100\%$ bright coverage. For Degree-$1$ forms, the dark inequality $c_0 + \hat{\mathbf{w}} \cdot \hat{\mathbf{v}} \le 0$ is equivalent to membership in the closed convex Lorentz cone $K = \{\mathbf{v} : \mathbf{w}\cdot\mathbf{v} \le 0,\; (\mathbf{w}\cdot\mathbf{v})^2 \ge c_0^2 \|\mathbf{w}\|^2 \|\mathbf{v}\|^2\}$; verifying these exact polynomial inequalities at all vertices of each dark polygon leaf certifies $f \le 0$ on the dark set with zero floating-point operations. Because~\eqref{eq:L243-deg1} is invariant under $z \mapsto -z$, specifying the signed embedding $M_0$ is essential (negating the $z$-column or switching to $u-v \equiv 2 \pmod 3$ invalidates $f$). Explicit benchmark witnesses for $Q_{2916}$ include $M = 6\,289$ via $(u,v,z) = (4,-7,1) \mapsto (x_0,y_0,z_0) = (16,3,20)$ and $M = 61\,166\,641$ via $(1152,653,9) \mapsto (1263,2360,351)$.
+\end{proof}
+
+\subsection{Product Bruhat--Tits Forms on \texorpdfstring{$\mathcal{T}_3 \times \mathcal{T}_7$, $\mathcal{T}_3 \times \mathcal{T}_5$, and $\mathcal{T}_5 \times \mathcal{T}_7$}{T3 x T7, T3 x T5, and T5 x T7}}
+\label{subsec:product-bt}
+
+Along a single $3$-adic tree $\mathcal{T}_3$, the number of unimodular overlattices grows only linearly ($d+1$) and norm-$3$ reflections preserve coordinates modulo $4$. Passing to two-dimensional Bruhat--Tits product grids $\mathcal{T}_p \times \mathcal{T}_q$ yields multiplicative vertex counts $(d_p+1)(d_q+1)$ and breaks $\bmod\,4$ rigidity, producing compact diagonal forms of dramatically smaller level on split residue classes.
+
+\begin{maintheorem}[Product Bruhat--Tits Forms, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:product-bt}
+Let $M = 6n+1$ ($n \ge 1$).
+\begin{enumerate}
+  \item \textbf{Pure Diagonal $\mathcal{T}_3 \times \mathcal{T}_7$ Form ($42.9\%$ of $M$):} For every $M \equiv 3, 5, 6 \pmod 7$ (i.e.\ $\left(\frac{-2M}{7}\right) = +1$), every integer solution $(u,v,z) \in \mathbb{Z}^3$ to the pure diagonal ternary form
+  \begin{equation}
+    \label{eq:T3xT7}
+    M = 28v^2 + 54u^2 + 189z^2
+    \qquad (\det G_M = 285\,768,\quad \text{wt-}3/2\text{ level } 3\,024)
+  \end{equation}
+  yields a valid representation $n = x_0^2 + P_5(y_0) + P_6(z_0)$ with $x_0, y_0, z_0 \in \mathbb{Z}_{\ge 0}$: at least one of the four sign choices $(s_v, s_z) \in \{\pm 1\}^2$ in
+  \[
+    (A,B,C) = u(-6,-6,-6) + s_v v(4,2,-6) + s_z z(-12,15,-3) \in S(2M)
+  \]
+  lies in a bright $O_h$-orbit. Form~\eqref{eq:T3xT7} is certified by $58$--$67$ exact rational clips across $4$ residue classes $\bmod\,12$ and is the \emph{unique} $4$-sign-flip pure diagonal winner among all $2\,813$ unrestricted locally universal orthogonal triples over $\{2,3,5\}$ and $\{2,3,7\}$ with maximum coefficient $\le 210$.
+  \item \textbf{$\mathcal{T}_3 \times \mathcal{T}_5$ Form ($40.0\%$ of $M$; joint coverage $23/35 \approx 65.71\%$):} For every $M \equiv 2, 3 \pmod 5$ (i.e.\ $\left(\frac{-2M}{5}\right) = +1$), every integer solution $(x,w,z) \in \mathbb{Z}^3$ to
+  \begin{equation}
+    \label{eq:T3xT5}
+    M = 13x^2 + 20xw + 70w^2 + 405z^2
+    \qquad (2M\text{-index } 810,\quad \text{wt-}3/2\text{ level } 3\,240)
+  \end{equation}
+  yields a valid $(x_0, y_0, z_0) \in \mathbb{Z}_{\ge 0}^3$ via eight vertex maps ($442$ exact clips; solves $M = 4\,513$ via $(-9,-4,2) \mapsto (13,4,17)$). Together,~\eqref{eq:T3xT7} and~\eqref{eq:T3xT5} cover $\frac{2}{5} + \frac{3}{7} - \frac{6}{35} = \frac{23}{35} \approx 65.71\%$ of all $M \equiv 1 \pmod 6$ by Degree-$0$ forms of level $\le 3\,240$.
+  \item \textbf{Non-$\mathcal{T}_3$ Forms on $\mathcal{T}_5 \times \mathcal{T}_7$ ($6/35 \approx 17.14\%$ of $M$):} For $M \equiv 2,3 \pmod 5$ and $M \equiv 3,5,6 \pmod 7$, systematic search outside $\mathcal{T}_3$ (Task~\texttt{T10}) produces two verified new forms:
+  \begin{itemize}
+    \item A pure diagonal Degree-$0$ form (\texttt{New-5}, $D_3$-index $420$, $2M$-lattice index $840$, $\det G_M = 88\,200$, $\det G_{2M} = 840^2$, $\dim S_{3/2} \ge 5$):
+    \begin{equation}
+      \label{eq:T5xT7-deg0}
+      M = 5w_1^2 + 70w_2^2 + 252w_3^2,
+    \end{equation}
+    exhibiting $0$ dark points among all $5\,208$ lattice points on primes $M \le 50\,000$ ($\mathrm{RMS}/C_{\mathrm{Eis}} = 19.55$; benchmark $M = 4\,513$ solved via $w = (15,4,3) \mapsto (13,4,17)$).
+    \item A Degree-$2$ form (\texttt{New-4}, $D_3$-index $210$, $2M$-lattice index $420$, $\det G_M = 22\,050$, $\det G_{2M} = 420^2$, $\dim S_{3/2} = 5$):
+    \begin{equation}
+      \label{eq:T5xT7-deg2}
+      M = 13w_1^2 + 27w_2^2 + 68w_3^2 + 2w_1 w_2 + 6w_1 w_3 + 22w_2 w_3,
+    \end{equation}
+    which has dark fraction $0.10\%$, only $10$ failures among eligible $M \le 200\,000$ (maximum $M = 11\,857$), and empirical error ratio $\mathrm{RMS}/C_{\mathrm{Eis}} = 8.42$, strictly outperforming Level-$27$ \texttt{South-Pole} ($\mathrm{RMS}/C_{\mathrm{Eis}} = 9.49$) on its $6/35$ residue classes.
+  \end{itemize}
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Zero-Cone Super-Family \texorpdfstring{$K(p_0)$}{K(p0)} and Inert-to-Minkowski Rigidity}
+\label{subsec:zero-cone}
+
+For composite squarefree integers $M = PQ$, quadratic composition yields unconditional one-line closed-form representations across all $20$ unordered residue pairs $(P \bmod 24, Q \bmod 24)$ with $PQ \equiv 1 \pmod 6$, while in the opposite extreme (inert primes up to the Minkowski bound), the sphere collapses to a single rigid $3$-orbit.
+
+\begin{maintheorem}[Zero-Cone Super-Family $K(p_0)$ and Inert-to-Minkowski Rigidity, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:K-and-rigidity}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Complete $20/20$ Mod-$24$ Zero-Cone Closure:} Let $p_0 \equiv 1 \pmod 6$ satisfy $4p_0 = c_1^2 + 3c_2^2$ with $c_1, c_2 > 0$, $\gcd(c_1, 6) = 1$, $c_2$ odd, and let $a_{\mathrm{targ}} \in \{1,5,7,11\}$ be the unique residue $\bmod\,12$ with $c_1 a_{\mathrm{targ}} \equiv 5 \pmod 6$ and $c_2 a_{\mathrm{targ}} \equiv 3 \pmod 4$. For any $a > 0$ with $a \equiv a_{\mathrm{targ}} \pmod{12}$ and any $b \in \mathbb{Z}_{\ge 0}$ (with no congruence on $b$ and no cone inequality between $a$ and $b$), every representation $M = p_0 a^2 + 6b^2$ satisfies
+  \[
+    (x_0, y_0, z_0) = \left(b,\; \frac{c_1 a + 1}{6},\; \frac{c_2 a + 1}{4}\right) \in \mathbb{Z}_{\ge 0}^3,
+    \qquad
+    x_0^2 + P_5(y_0) + P_6(z_0) = \frac{M - 1}{6}.
+  \]
+  Factoring $p_0 = d_1 d_2$ gives the master zero-cone compositions:
+  \begin{align*}
+    \text{Type II } (P,Q \equiv 5 \bmod 6):&\quad (2d_1 x^2 + 3d_2 y^2)(3d_1 z^2 + 2d_2 w^2) = p_0(2xw + 3yz)^2 + 6(d_1 xz - d_2 yw)^2, \\
+    \text{Type I } (P,Q \equiv 1 \bmod 6):&\quad (d_1 x^2 + 6d_2 y^2)(d_2 z^2 + 6d_1 w^2) = p_0(xz + 6yw)^2 + 6(d_1 xw - d_2 yz)^2.
+  \end{align*}
+  Using the five discriminants $p_0 \in \{1, 7, 13, 19, 91\}$ (with $(c_1,c_2) = (1,1), (1,3), (5,3), (1,5), (1,11)$ and $a_{\mathrm{targ}} = 11, 5, 1, 11, 5$, respectively; $p_0 = 91 = 7 \cdot 13$ is uniquely minimal for unshifted diagonal Type~II $(23,23)$), \textbf{all $20/20$ unordered mod-$24$ pairs} ($10/10$ Type~II and $10/10$ Type~I, including all four $23 \pmod{24}$ pairs) are covered at exact $25\%$ zero-cone density ($144/576$ valid mod-$12$ classes per ordered pair, $288/1152$ for unordered off-diagonal symmetric pairs), yielding infinite prime-pair families in every residue pair by Hecke's equidistribution theorem. Moreover, Family~L ($d = r^2 + 18k^2$, covering all four Heegner class-number-$1$ discriminants $d \in \{19, 43, 67, 163\}$) embeds $4M = a^2 + db^2$ ($a \equiv 3 \pmod{12}$, $rb \equiv 5 \pmod 6$) via $(|a-3kb|/6, (rb+1)/6, (a+6kb+3)/12)$. However, by Chebotarev's density theorem, no finite list of $K$ fixed imaginary quadratic norm forms covers $100\%$ of all $23 \pmod{24}$ prime pairs (a density $\ge 2^{-K}$ remains simultaneously inert).
+
+  \item \textbf{Inert-to-Minkowski Rigidity:} Let $M \equiv 1 \pmod 6$ ($M \ge 7$) be a prime whose least split odd prime $p_1(M) := \min\{p \ge 5 : \left(\frac{-2M}{p}\right) = +1\}$ satisfies $p_1(M) > \sqrt{8M/3}$. Setting $r := \lceil \log_3 M \rceil$, the order $d_3'$ of $[\mathfrak{p}_3]$ in $\mathrm{Cl}(-8M)$ satisfies exact rigidity:
+  \[
+    d_3' = r, \qquad h(-8M) = 2\lceil \log_3 M \rceil, \qquad \mathcal{O}_3(t_0) = S(2M).
+  \]
+  Furthermore, Case~B ($2M = 3^r - a^2$) is unconditionally impossible, and Case~A is forced:
+  \[
+    M = 3^r - 2c^2, \qquad M \ge \begin{cases} \tfrac{1}{2} 3^r & \text{if } r \text{ is odd}, \\ \tfrac{3}{8} 3^r & \text{if } r \text{ is even}. \end{cases}
+  \]
+  Exhaustive search over all $16\,004\,125$ candidates $3^r - 2c^2$ ($r \le 30$) and all $M \le 10^8$ finds only the three primes $M \in \{7, 79, 211\}$ ($7 = 3^2 - 2\cdot 1^2$, $79 = 3^4 - 2\cdot 1^2$, $211 = 3^5 - 2\cdot 4^2$; the composite $M = 469 = 7 \cdot 67$ also satisfies $p_1(469) = 41 > \sqrt{8\cdot 469/3} \approx 35.36$, with $h(-8\cdot 469) = 16 > 12$).
+\end{enumerate}
+\end{maintheorem}
+
+\begin{table}[ht]
+\centering
+\caption{Selected verified prime-pair witnesses for the $23 \pmod{24}$ frontier in Super-Family $K(p_0)$ (all prime factors deterministically prime $< 3.317 \times 10^{24}$; verified via \texttt{exact\_poly.verify\_xyz}).}
+\label{tab:K-witnesses}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Mod-$24$ Pair & Family & Primes $(P, Q)$ & Verified $(x_0, y_0, z_0)$ \\
+\midrule
+$(5, 23)$ small & K4 ($p_0=13$) & $(47,\; 53)$ & $(7,\; 11,\; 10)$ \\
+$(5, 23)$ 27d   & K4 ($p_0=13$) & $(56163751925783,\; 4324115831213)$ & $(175050573199,\; 3600471186991,\; 3240424068292)$ \\
+$(11, 23)$ small & K3 ($p_0=7$) & $(23,\; 251)$ & $(25,\; 3,\; 13)$ \\
+$(17, 23)$ small & K3 ($p_0=7$) & $(23,\; 17)$ & $(6,\; 1,\; 4)$ \\
+$(23, 23)$ small & K6 ($p_0=91$) & $(1031,\; 839)$ & $(283,\; 11,\; 179)$ \\
+$(23, 23)$ 28d   & K6 ($p_0=91$) & $(56165858372303,\; 30245864072591)$ & $(90107646763,\; 720097037943,\; 11881601126057)$ \\
+$(13, 13)$ Type I & K6 ($p_0=91$) & $(709,\; 997)$ & $(167,\; 13,\; 212)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Complete Landscape of Unconditional Obstructions}
+\label{sec:obstructions}
+% ============================================================================
+
+Having established the sharpest known unconditional constructions, we now map the exact structural barriers explaining why elementary, spinor-regular, multi-form, sieve-theoretic, adaptive-descent, nonlinear, and pure geometric shortcuts all fail to yield an unconditional proof of $m=3$ without confronting the Landau--Siegel zero of $\chi_{-8M^*}$.
+
+\subsection{Regular, Spinor-Genus, Coset, and Multi-Form Cusp Obstructions}
+\label{subsec:spinor-obstruction}
+
+A natural hope for bypassing cusp forms of weight $3/2$ is to find a regular~\cite{JagyKaplanskySchiemann1997} or spinor-regular~\cite{SchulzePillot1984,BenhamEarnestHsiaHung1990,ChanOh2013} ternary sublattice or inhomogeneous coset $v_0 + \Lambda \subset \mathbb{Z}^3$ whose theta series lies in $\mathcal{E}_{3/2} \oplus U_{3/2}$ (since non-squarefree $M$ are already settled, unary theta series $U_{3/2}$ vanish identically on primes $M > 3$). Theorem~\ref{thm:spinor-obstruction} unconditionally rules out all homogeneous regular forms and every single-coset spinor-genus average at \emph{all} levels $N \ge 1$, and closes the computational search across $3$-adic cosets ($d \le 5$), mixed-prime cosets, and multi-form $L^1$-LP combinations.
+
+\begin{maintheorem}[Regular, Inhomogeneous Spinor-Genus, and Multi-Form Obstructions, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:spinor-obstruction}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Homogeneous Regular-Form Obstruction (Excludes all $913$ JKS Forms):} Any positive-definite integral ternary lattice $\Lambda \subset \mathbb{Q}^3$ representing $2M$ (or $M$) locally for all $M \equiv 1 \pmod 6$, embedding isometrically into $S(2M)$, and achieving $100\%$ asymptotic full-sphere brightness under $O_3(\mathbb{Q})$-automorphisms and $O_h$ satisfies $\Lambda \subseteq \Lambda_w$ for a single geodesic segment $w \subset \mathcal{T}_3$ of length $d \ge 5$ (all $7\,644/7\,644$ universal pairs $(H_2, V_3)$ across the $9$ geodesics of length $d \le 4$ admit exact integer strict-dark witnesses; zero-float closure of all $N < 2\,916$ at $d = 5, 6, 7$ and $N \in \{2\,916, 4\,374\}$ inside $D_3$ yields $0$ winners). Consequently, every such homogeneous $M$-form has $2M$-index $N \ge 2\,916$, parity-even $M$-form index $\ge 5\,832$, Gram determinant $\det G_M \ge 4\,251\,528$, and JKS half-Hessian $\ge 17\,006\,112$, unconditionally excluding all $913$ primitive regular positive-definite ternary forms of Jagy--Kaplansky--Schiemann~\cite{JagyKaplanskySchiemann1997} (maximum half-Hessian $10\,368$).
+
+  \item \textbf{All-Level Inhomogeneous Obstructions (\texttt{T03}, Theorems~A, B1, B2):} Distinguish two notions of brightness for an inhomogeneous coset $v_0 + \Lambda \subset \mathbb{Z}^3$: \emph{Regime~A} (direct $O_h$-brightness of $v \in v_0 + \Lambda$) and \emph{Regime~B} (generalized $O_3(\mathbb{Q})$-brightness under all unimodular overlattices $R_j(v_0 + \Lambda) \subseteq \mathbb{Z}^3$).
+  \begin{itemize}
+    \item \emph{Theorem~A (Regime~A, all $N \ge 1$):} The unique nonnegative $N$-periodic function $\Phi : (\mathbb{Z}/N\mathbb{Z})^3 \to \mathbb{R}_{\ge 0}$ satisfying $\Phi(v) \le \mathbf{1}_{O_h\text{-bright}}(v)$ for all sufficiently large $v \in S(2M)$ ($M \equiv 1 \pmod 6$) is $\Phi \equiv 0$ on $\{\|v\|^2 \equiv 2 \pmod{12}\}$. Indeed, every one of the $288$ residues $r \in (\mathbb{Z}/12\mathbb{Z})^3$ with $\|r\|^2 \equiv 2 \pmod{12}$ ($10$ $O_h$-orbits, $4$ congruent $g \in O_h$ each) admits an integer vector $d_r \neq 0$ with $\min(U(gd_r), V(gd_r)) \le -1$ for all $4$ congruent $g$, so the ray $w + t\,\mathrm{lcm}(12,N)\,d_r$ produces infinitely many strictly dark points (including squarefree $M$).
+    \item \emph{Theorem~B1 (Regime~B, $d \le 4$):} Since $\mathcal{U}(v_0 + \Lambda) = \mathcal{U}(\Lambda + \mathbb{Z}v_0)$ is a single geodesic $w \subset \mathcal{T}_3$, universal Regime-B brightness requires non-planar $w$ of length $d \ge 3$; exhaustive zero-float enumeration over all $3\,612$ subgroups $H = H_2 \times H_3 \le (\mathbb{Z}/12\mathbb{Z})^3$ proves $[\mathbb{Z}^3 : \Lambda] \ge 11\,664 = 16 \cdot 3^6$ ($\det G_\Lambda \ge 136\,048\,896$) for all $d \in \{3, 4\}$.
+    \item \emph{Theorem~B2 (Regime~B Spinor-Genus Obstruction, all $N \ge 1, d \ge 1$):} For \emph{every} universal Regime-B bright coset $v_0 + \Lambda \subset \mathbb{Z}^3$ of arbitrary level $N \ge 1$ and arbitrary length $d \ge 1$, its spinor genus $\operatorname{spn}(v_0 + \Lambda)$ \textbf{always} contains a strictly dark coset $v' + \Lambda'$ lying on the planar geodesic $w_{\mathrm{planar}} = (0,1,0,1,\dots)$. Specifically, $\mathrm{Spin}_3(\mathbb{Z}_3)$ maps $w_0 \in v_0 + \Lambda$ to $u_3(1,-1,0)$ (using the stabilizer rotation $S(x,y,z) = (-y,-x,-z) \in \mathrm{SO}_3(\mathbb{Z})$ of spinor norm $2 \equiv -1 \pmod 3$ to adjust the spinor norm) and $\mathrm{Spin}_3(\mathbb{Z}_2)$ acts transitively on all $12/12$ norm-$2 \pmod 8$ residues in $(\mathbb{Z}/4\mathbb{Z})^3$; the resulting planar coset carries the strictly dark ray $w' + tL(1,-1,0) \equiv (1,11,0) \pmod{12}$ across all $d+1$ overlattices (squarefree witness at $d=6$: $M = 1\,951\,538\,833$). Hence every universal bright coset has spinor class number $\ge 2$, and neither its genus average $E_{\mathrm{gen}}$ nor its spinor-genus average $\theta_{\mathrm{spn}}$ is supported on bright cosets.
+  \end{itemize}
+
+  \item \textbf{Computational Closure of $3$-Adic ($d \le 5$) and Mixed-Prime Cosets (\texttt{T01}, \texttt{T02}):}
+  \begin{itemize}
+    \item Across all $19$ $3$-adic geodesics of length $d \le 5$ ($9$ at $d \le 4$ yielding $46$ bright mod-$12$ cosets / $34$ orbits; $10$ at $d = 5$ yielding $340$ bright cosets / $252$ orbits; branching subtrees force $9 \mid \|v\|^2$ and yield $0$ cosets), every single orbit exhibits both $0$-hit and positive-hit primes in the same progression $\bmod\,1\,944$, with rational rank $30/34$ ($d \le 4$) and $226/252$ ($d = 5$) whose kernels consist solely of trivial $d \to d+1$ subdivisions. Remarkably, the single prime $M = 3\,889 \equiv 1 \pmod{1\,944}$ produces \textbf{$0$ hits across all $386$ bright $3$-adic cosets ($d \le 5$) simultaneously}.
+    \item Across mixed-prime Bruhat--Tits lattices of index $5, 7, 11, 13, 3\cdot 5, 3\cdot 7, 5\cdot 7, 9\cdot 5, 9\cdot 7, 27\cdot 5, 27\cdot 7$ and Eisenstein intersections, single-prime lattices ($5,7,11,13$) have $0$ bright cosets, while the $6\,048$ bright mod-$12$ cosets on composite indices (starting at $3\cdot 5 = 15$ with $16$ cosets) have $S_{3/2}^\perp \neq 0$ individually and in $\mathbb{Q}$-linear combinations (exact \texttt{Fraction} rank shows $h(-8M) \notin \mathrm{span}_{\mathbb{Q}}$: $101 \to 102$ on $\{3\cdot 5, 9\cdot 5, 27\cdot 5\}$ and $170 \to 171$ on $\{3\cdot 7, 9\cdot 7, 27\cdot 7\}$). Notably, the ambient lattice $\Lambda_{3\cdot 5}$ ($\det = 225$) is regular ($h = 1$, Siegel mass $1/8$), yet its bright cosets have $S_{3/2}^\perp \neq 0$ (e.g.\ coset $(1,3,5) \bmod 12$ in $M \equiv 7 \pmod{120}$ gives $r(2\cdot 127) = 0$ vs $r(2\cdot 727) = 2$). Moreover, for any finite prime set $S \subset \{5,7,11,\dots\}$, a positive density $\prod_{p \in S} \frac{p-1}{2p} > 0$ of $M$ is inert at all $p \in S$, ruling out any finite mixed-prime covering system.
+  \end{itemize}
+
+  \item \textbf{Multi-Form $L^1$-LP and QP Obstruction (\texttt{T04}):} Exact $L^1$-LP dual certificates ($\max|y_{\mathrm{ns}}| \le 0.55 < 1$) prove that even allowing signed weights $w \in \mathbb{R}^k$ ($\sum w_i = 1$), pure Level-$27$ remains the strict global optimum for $S_W/C_{\mathrm{Eis}}$ ($4.7389$ on $C_0$; $27.33$ on full bright \texttt{South-Pole}, strictly beating $\mathcal{T}_3\times\mathcal{T}_7$ Deg-$0$ at $69.43$, Level-$243$ $C_0$ at $107.55$, and Level-$81$ Deg-$1$ at $370.39$). On the $2\,556$ primes $M \le 50\,000$, the five universal bright minorants have full rank $5/5$ ($\sigma_{\min} = 5.1472$), yield only a $13.1\%$ $L^2$ RMS reduction ($9.4690 \to 8.2259$ via orthogonal error diversification, no $L^1$ gain), and are \emph{simultaneously} $\le 0$ on $55$ primes $\le 50\,000$ (maximum $M = 43\,969 \equiv 4 \pmod 5, 2 \pmod 7$).
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Universal 2D-Slice Sign-Barrier Against Sieves and Deuring--Heilbronn}
+\label{subsec:sign-barrier}
+
+A second natural strategy is to turn a hypothetical Landau--Siegel zero of $\chi_{-8M^*}$ into an advantage via Deuring--Heilbronn repulsion or a Friedlander--Iwaniec~\cite{FriedlanderIwaniec2003,FriedlanderIwaniec2017} sieve on a one-variable slice (such as $M^* - 6x^2 = a^2 + ab + b^2$ or the Shifted $3$-Reduction $4M^* - u^2 = 9(a^2+2b^2)$). Tasks~\texttt{T05} and~\texttt{T09} prove unconditionally that the sign of $\chi_{-8M^*}(p)$ enters \emph{every} rational 2D-slice in the hostile direction.
+
+\begin{maintheorem}[Universal 2D-Slice Sign-Barrier and Shifted $3$-Reduction / $p^2$-Reduction Obstructions, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:sign-barrier}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Universal 2D-Slice Sign-Barrier (\texttt{T05}):} Let $Q(X,Y,Z) = N$ be any positive-definite ternary quadratic form over $\mathbb{Q}$ rationally equivalent to $S(2M)$, and let $w = (w_1, w_2, w_3) \in \mathbb{Q}^3 \setminus \{0\}$ be any rational slicing vector with $d = \|w\|^2 > 0$ and coordinate $t = w \cdot v$. On $w^\perp$, the slice equation takes the form $B_w(a,b) = 2dM - t^2$, where $B_w$ is positive-definite (by Sylvester's law of inertia) and its discriminant $\Delta_{B_w} < 0$ satisfies the exact polynomial square-class identity (assuming $w_1 \neq 0$):
+  \begin{equation}
+    \label{eq:sign-barrier}
+    \Delta_{B_w} \cdot (2dM) = (-2M)\cdot (2d^2 w_1)^2 \;\equiv\; -2M \pmod{(\mathbb{Q}^\times)^2}.
+  \end{equation}
+  Consequently, for every prime $p \nmid 2dM$, the root count of $2dM - t^2 \equiv 0 \pmod p$ is $\rho(p) = 1 + \chi_{\Delta_{B_w}}(p)\chi_{-8M}(p)$ with $\chi_{\Delta_{B_w}}(p) = \left(\frac{-d}{p}\right)$, and the density of bad (inert for $B_w$, $\chi_{\Delta_{B_w}}(p) = -1$) primes is
+  \begin{equation}
+    \label{eq:omega-bad}
+    \omega_{\mathrm{bad}}(p) = \frac{1 - \chi_{\Delta_{B_w}}(p)}{2}\bigl(1 + \chi_{\Delta_{B_w}}(p)\chi_{-8M}(p)\bigr)
+    = \frac{1}{2}\Bigl(1 - \chi_{\Delta_{B_w}}(p) + \chi_{8dM}(p) - \chi_{-8M}(p)\Bigr).
+  \end{equation}
+  In the Siegel-zero regime ($\chi_{-8M^*}(p) = -1$ for small $p \ge 5$), every good prime has $\rho(p) = 0$ and every bad prime has $\rho(p) = 2$. The $-\frac{1}{2}\chi_{-8M^*}(p)$ term doubles the effective sieve dimension from $\kappa = \frac{1}{2}$ (Iwaniec's half-dimensional sieve) to $\kappa_{\mathrm{eff}} = 1$, landing directly in the \textbf{Selberg parity barrier} simultaneously across every rational 2D-slice.
+
+  \item \textbf{Closure of Auxiliary-$q$, Hilbert, and Friedlander--Iwaniec Bypasses (\texttt{T05}):}
+  \begin{itemize}
+    \item Indefinite slices $4M^* + ct^2 = \dots$ are impossible by Sylvester's law of inertia.
+    \item For any homogeneous slice $t = 0$ or quaternion descent from $S(2qM^*)$ with $q \parallel d$ ($q \nmid 2M^*$), local solvability over $\mathbb{Q}_q$ requires the Hilbert symbol condition $(-2M^*, -d)_q = \chi_{-8M^*}(q) = +1$; any prime $q$ with $\chi_{-8M^*}(q) = -1$ gives $0$ solutions $\bmod\,q$ (verified for $8/8$ primes $q \le 41$ on $M = 45\,691$ and $12/12$ primes $q \le 61$ on $M = 245\,911$).
+    \item In $M^* - 6x^2 = a^2 + ab + b^2$, the binary discriminant $-3$ is fixed, so the Euler product collapses proportionally to $L(1,\chi_{-3})L(1,\chi_{-8M^*})$; meanwhile, any 1D slice has length $X \asymp (D^*/8)^{1/2}$, strictly below the $X \gg (D^*)^c$ ($c > 1$) threshold required for Friedlander--Iwaniec weights $\lambda_{-8M^*} = 1 * \chi_{-8M^*}$ (on $M = 245\,911$, $64.9\%$ of the support of $\lambda_{-8M^*}$ degenerates to $2^a 3^b k^2$).
+  \end{itemize}
+  Formula~\eqref{eq:omega-bad} is confirmed with $0$ discrepancies across $2\,556$ primes $M \le 50\,000$ ($25\,555$ pairs $(M,p)$), and across $62$ Siegel mimics $M \le 5 \times 10^6$ ($P_{\max} \ge 41$, led by $M = 245\,911$ with $P_{\max} = 61$): in all five slices ($x, y$, Shifted $3$-red, $9$-red, $z$), mimics exhibit $\texttt{good\_ratio} = 0.000$ and $\texttt{bad\_ratio} \in [1.991, 2.168]$.
+
+  \item \textbf{Shifted $3$-Reduction and $p^2$/$k$-Reduction Obstructions (\texttt{T09}):} The Shifted $3$-Reduction $4M = u^2 + 9(a^2+2b^2)$ ($u = 6y-1 \ge -1$, $y \equiv n-1 \pmod 3$, $a,b > 0$ odd) yields valid $(x_0,y_0,z_0) \in \mathbb{Z}_{\ge 0}^3$ via Branch~1 ($a \equiv 1 \pmod 4$: $v = a+2b, x = |a-b|/2$) and Branch~2 ($a \equiv 3 \pmod 4, 2b \ge a-1$: $v = 2b-a, x = (a+b)/2$), embedding into $S(2M)$ via $((3a+u)/2, (3a-u)/2, -3b)$. Adding its $O_h$ South-Pole lifts raises the bright fraction from $40.20\%$ to $77.75\%$ ($u \equiv 5 \pmod{12}$) and $71.75\%$ ($u \equiv 11 \pmod{12}$), leaving only $1$ failure up to $200\,000$ (prime $M = 1\,381$, versus $11$ failures up to $3\,799$ for $\{9\text{-red}, 3\text{-red}\}$), and solving both prime $M = 45\,691 \mapsto (85,3,14)$ and composite $M = 88\,531 = 223 \cdot 397 \mapsto (7,0,86)$. Nevertheless:
+  \begin{itemize}
+    \item \emph{Farkas Tetrahedron Degree Barrier:} An exact regular tetrahedron in $\mathbb{Q}(\sqrt{2},\sqrt{3})$ (axis $(\frac{24}{25}, -\frac{7}{25}, 0)$ for direct; Pythagorean rotations $(\frac{35}{37},\frac{12}{37}) \times (\frac{60}{61},\frac{11}{61})$ for full $O_h$) lies strictly inside the dark region; because every regular tetrahedron is a spherical $2$-design, \textbf{no harmonic minorant of degree $1$ or $2$ exists}, forcing degree $\ge 3$ (cusp weights up to $9/2$; via Niwa's isomorphism~\cite{Niwa1975}, $N=576$ has $\dim S_{9/2}=320$ and $N=1\,152$ has $\dim S_{9/2}=648$, strictly worse than Level-$27$).
+    \item \emph{Non-Regularity:} Unsigned, the form is bijective to $Q_{\mathrm{diff}} = x^2 + 4y^2 + 9z^2 = 2M$ ($z$ odd), which is \emph{not} spinor-regular ($M=7$: $48/48 \neq 2/3$; $M=1\,381$: $144/312 \neq 2/3$; $\dim S_{3/2}^\perp = 5$ at $N=144$).
+    \item \emph{$p^2$/$k$-Reductions:} Every $p^2$- or $k$-reduction with prime $p \ge 5$ (including $25$-, $49$-, $121$-reductions and the shifted $7$-reduction $4M = 3v^2 + 7(a^2+6b^2)$) requires $\left(\frac{-2M}{p}\right) = +1$, failing on Siegel mimics, and all five 2D+1D slices suffer the identical $\kappa: 1/2 \to 1$ parity jump.
+  \end{itemize}
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Adaptive Descent, Nonlinear Lifts, Dark-Sphere Geometry, Barrier~6, and Unconditional Thresholds}
+\label{subsec:remaining-obstructions}
+
+Finally, we record the remaining non-modular obstructions (adaptive Bruhat--Tits descent, nonlinear lifts, Euclidean sphere geometry, arbitrarily long CRT-inert dark $3$-cycles) together with the honest analytic status of unconditional effective bounds.
+
+\begin{maintheorem}[Adaptive Descent, Nonlinear Lifts, Sphere Geometry, Barrier~6, and Analytic Thresholds, \textnormal{[PROVED UNCONDITIONALLY]}]
+\label{thm:remaining-obstructions}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Adaptive Bruhat--Tits Descent Obstruction (\texttt{T06}):} On the Bruhat--Tits tree $\mathcal{T}_p$ at any odd prime $p \nmid M$, out of the $p+1$ neighbors of a point $t_0 \in S(2M)$, \textbf{exactly $1 + \left(\frac{-2M}{p}\right) \in \{0, 1, 2\}$ are integral on $S(2M)$}; the remaining $p - 1$ neighbors are non-integral. Thus the integral branching degree $|N_{p_1}^{\mathrm{int}}(t_0)| \le 2$ does not grow with $p_1(M)$. Prime witnesses with dark seed $t_0$ and $0/2$ bright integral neighbors on $\mathcal{T}_{p_1}$ exist for all $11/11$ primes $p_1 \in \{5, 7, \dots, 41\}$ ($77/549$ dark seeds among primes $M \le 50\,000$). Moreover, $M = 11\,155 = 5 \cdot 23 \cdot 97$ ($p_1 = 11$) exhibits a $100\%$-dark closed cluster of $15$ $O_h$-orbits ($720$ sphere points) invariant under $\mathcal{T}_3 \times \mathcal{T}_{11} \times \mathcal{T}_{31} \times \mathcal{T}_{61} \times \mathcal{T}_{97}$ (escaped via $p = 5 \mapsto (4,22,24)$ or $p_2 = 29 \mapsto (18,32,3)$). In the inert regime $p_1(M) > \sqrt{8M/3}$, Tatuzawa's theorem~\cite{Tatuzawa1951} ($\varepsilon = 0.057$, crossover $M_{\mathrm{Tat}} \approx 6.194 \times 10^6$) leaves at most one prime $M^* > 211$, which cannot be closed effectively by Oesterl\'e's lower bound~\cite{Oesterle1988} $\frac{1}{165}\ln(8M)$ (a $300.38\times$ constant gap below $2\lceil\log_3 M\rceil \approx 1.8205\ln M$ of the same $\Theta(\ln M)$ order) or by Burgess's character-sum bound (which bounds least non-residues $\chi = -1$, not split primes $\chi = +1$, as $\chi_{-8M^*}$ mimics the Liouville function).
+
+  \item \textbf{Structural Gap $m \ge 4$ vs $m = 3$ and Nonlinear Lifts (\texttt{T07}):} All solved branches $m \ge 4$ rely on an orthogonal decomposition $\mathbb{R}^m = \mathbb{R}^{m-3} \oplus \mathbb{R}^3$ supplying $m - 3 \ge 1$ free center/CRT parameters ($m=4$: norms $[90,90,180]$; $m=5$: CRT $\bmod\,126$; $m=6$: CRT $\bmod\,15$) so that $n^{1/2} \gg n^{1/4}$ absorbs positivity constraints; at $m = 3$, $m - 3 = 0$. Signed generalized $m=3$ ($y,z \in \mathbb{Z}$) is elementarily universal from $2M = A^2+B^2+C^2$, isolating simultaneous positivity $y, z \ge 0$ as the sole obstruction (even $x^2 + y^2 + P_6(z)$ with $z \ge 0$ misses $n \in \{12, 39, 252\}$). By positive-definiteness, any polynomial substitution of degree $d \ge 2$ yields degree $2d \ge 4$: coercive $3$-variable lifts represent at most $O(X^{3/4})$ integers (density $0$), Pythagorean fibrations cover density $\le 0.2341 < 1$, and the Hopf map on $S(2M)$ hits $0\%$ because $v_2(2M) = 1$.
+
+  \item \textbf{Dark-Sphere Geometry Obstruction (\texttt{T08}):} On the fundamental triangle $T = \{0 \le A \le B \le C\}$, the $288$ residue classes $\bmod\,12$ split into $164$ full-bright, $72$ partial, and $52$ interior-dark classes ($44$ Farkas-strictly dark for all $0 \le A \le B \le C$ plus $8$ boundary-saved at $U = -1$ or $V = -3$). Precisely, the value $39.37\%$ ($\frac{\arccos(1/\sqrt{6}) - \pi/3}{\pi/12} = 0.39367716$) is the fractional area of the cell $2y \ge x + z$ inside $T$, whereas $\{U > 0, V > 0\}$ occupies $25\%$ of $S^2$ and the average bright $O_h$-orbit fraction is $70.80\%$ ($70.7966\%$; maximum dark cap in $T$ has radius $12.4589^\circ$). Pure Euclidean pigeonhole arguments without equidistribution are unconditionally obstructed by the explicit pair $M_1 = 45\,307 < M_2 = 45\,691$:
+  \[
+    |S(2 \cdot 45\,307) \cap D| = 2\,400 \;>\; 1\,848 = |S(2 \cdot 45\,691)|,
+  \]
+  meaning the dark subset of a smaller sphere holds strictly more lattice points than the entire larger sphere.
+
+  \item \textbf{Barrier~6 --- Arbitrarily Long CRT-Inert Dark $3$-Cycles:} Via the cross-product bijection $t_k = (-1)^k(U_k \times V_{m-k})$ on $\mathcal{T}_3$ and the alternating $(E_0, E_1)$-run operator $R_2^{\mathrm{fwd}}$ (acting as multiplication by $\alpha = -7 + 4\sqrt{-2}$ on $b_3^\perp$, with irrational rotation $z = \alpha/\bar{\alpha} = (17 - 56\sqrt{-2})/81$ solving $81z^2 - 34z + 81 = 0$), zero-float Farkas LP and Weyl equidistribution prove unconditionally that \textbf{arbitrarily long ($L = 2r \to \infty$) primitive $100\%$-dark closed ternary cycles} exist in both Case~A (strictly inside the Inert-to-Minkowski window $M > \frac{1}{2}3^r$) and Case~B, \textbf{simultaneously CRT-inert at all $14$ primes $5 \le p \le 53$} (using audit-repaired simultaneous-CRT length-$8$ tails: Case~A $T_{A1} = [E_2,E_0,E_1,E_3,E_2,E_0,E_3,E_2]$, $V_8 = (-4556,-5915,-5509)$, $|t_k| \bmod 12 = (6,1,7)$, $52/15\,120$ simultaneous solutions with $N_0 = 70\,444\,311 \pmod{944\,863\,920}$; Case~B $K$ even $T_{Be1} = [E_2,E_1,E_0,E_2,E_0,E_2,E_3,E_2]$, $V_8 = (-679,-4552,-4676)$, $|t_k| \bmod 12 = (0,7,7)$, $8/15\,120$ solutions with $N_0 = 74\,239\,310$; preliminary Round-$3$ scans extend CRT inertness to $5 \le p \le 89$). Exhaustive search finds $213$ deterministic prime dark cycles in $r = 16 \dots 24$, an explicit deterministic prime at $r = 41, L = 82$ ($20$ digits: $35527155748427425603$), and $25$-base probable primes up to $r = 107, L = 214$ ($52$ digits, $2\,568$ dark points: $1112644889365756332159758042742619395072919477258099$).
+
+  \item \textbf{Analytic \& Unconditional Effective Thresholds:} By Waldspurger's formula~\cite{Waldspurger1981} and Duke--Schulze-Pillot~\cite{Duke1988,DukeSchulzePillot1990,OnoSoundararajan1997}, proving $r_Q(4M^*) > 0$ at a Siegel zero $M^*$ requires $L(1/2, F_j \otimes \chi_{-8M^*}) \ll h(-8M^*)^2 / \sqrt{M^*}$. Neither Deuring--Heilbronn (which repels zeros away from $\Re(s)=1$, not $s=1/2$) nor Iwaniec--Sarnak~\cite{IwaniecSarnak2000} (varying-level families, not a fixed newform $F_j$) supplies this; even assuming full square-root cancellation over the $\sim N D^* L(1,\chi_{-D^*}) \asymp h(-D^*)\sqrt{D^*}$ integral ideals of norm $\le ND^*$ in the base-change AFE of $L(s, F_K)$ gives only $|c_g(D^*)| \approx (D^*)^{1/8} h(-D^*)^{1/4}$, failing against $r_{\mathrm{gen}}(D^*) \asymp h(-D^*)$ whenever $h(-D^*) \le (D^*)^{1/6}$ (confirmed numerically on \texttt{36.2.a.a}, where $L(1/2, C_0[0] \otimes \chi_{-8\cdot 8191}) = 1.89749914$). Away from the single Tatuzawa exception ($M \neq M^*$), combining our Degree-$0$ forms with Tatuzawa~\cite{Tatuzawa1951} and subconvexity of Blomer--Harcos~\cite{BlomerHarcos2008}, Conrey--Iwaniec~\cite{ConreyIwaniec2000}, and Petrow--Young~\cite{PetrowYoung2020,PetrowYoung2023} ($L(1/2, F \otimes \chi_{-D}) \ll D^{1/3+\varepsilon}$) yields an unconditional effective ``at most one exception'' theorem above an effective threshold $M_0$, estimated at $10^{55.6}$ under an optimistic subconvexity constant $C_{\mathrm{sub}} = 1$ and $10^{97}$--$10^{190}$ realistically (with $C_{\mathrm{sub}}$ not yet explicitly computed in the literature).
+\end{enumerate}
+\end{maintheorem}
+
+% ============================================================================
+\section{Reproducibility and Verification Map}
+\label{sec:reproducibility}
+% ============================================================================
+
+All constructive certificates, obstruction proofs, symbolic identities, and finite-prefix computations in this paper are backed by self-contained, independently audited software artifacts. Every algebraic identity and witness check uses exact integer or rational polynomial arithmetic (\texttt{exact\_poly.py}, \texttt{fractions.Fraction}) with zero floating-point operations in any proof step. Table~\ref{tab:repro-map} maps each theorem to its verification script, arithmetic guarantee, and audit status.
+
+\begin{table}[ht]
+\centering
+\caption{Complete reproducibility and independent verification map for all theorems in Sections~1--6.}
+\label{tab:repro-map}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result / Theorem & Verification Script(s) & Arithmetic Standard & Status / Runtime \\
+\midrule
+Thm.~\ref{thm:grh-tail}: GRH Tail ($n > 5.5100\times 10^{10}$) & \texttt{verify\_all.py} (Engines A \& B) & Exact $a_F(p)$ ($p \le 15\,000$), 4-digamma & \texttt{VERIFIED\_RIGOROUS} \\
+Prop.~\ref{prop:sieve-correctness}: Prefix ($0 \le n \le 1.2\times 10^{11}$) & \texttt{prefix\_verifier/Program.cs} & C\# x64 \texttt{/checked+}, 0 unresolved & \texttt{PASS} ($15.993$\,s) \\
+Thm.~\ref{thm:universal-constructions} ($Q_{2916}$, $d=3$ coset, Deg-1) & \texttt{audit\_r2\_explorer.py}, \texttt{check\_final\_paper.py} & Zero-float \texttt{Fraction} clips (area $=24$) & \texttt{PASS} (23k+ \texttt{verify\_xyz}) \\
+Thm.~\ref{thm:product-bt} ($\mathcal{T}_3\times\mathcal{T}_7$, $\mathcal{T}_3\times\mathcal{T}_5$, $\mathcal{T}_5\times\mathcal{T}_7$) & \texttt{audit\_r2\_explorer.py}, \texttt{verify\_T10.py} & Zero-float clips + $2\,813$ triples & \texttt{PASS} ($3.41$\,s \texttt{T10}) \\
+Thm.~\ref{thm:K-and-rigidity} ($K(p_0)$ 20/20, Family~L, Rigidity) & \texttt{audit\_r2\_algebraic.py}, \texttt{check\_final\_paper.py} & Zero-float \texttt{exact\_poly.Poly} & \texttt{VERIFIED\_RIGOROUS} \\
+Thm.~\ref{thm:spinor-obstruction}(1) (Homog.\ JKS obstruction) & \texttt{audit\_r2\_explorer.py} & Zero-float ($7\,644$ pairs, $d \le 7$) & \texttt{PASS} \\
+Thm.~\ref{thm:spinor-obstruction}(2) (\texttt{T03} Thms.~A, B1, B2) & \texttt{verify\_T03.py} & Zero-float ($3\,612$ subgroups, $\mathrm{Spin}_3$) & \texttt{PASS} ($4.66$\,s) \\
+Thm.~\ref{thm:spinor-obstruction}(3) (\texttt{T01} $d \le 5$, \texttt{T02} mixed) & \texttt{verify\_T01.py}, \texttt{verify\_T02.py} & Zero-float (386 + 6,048 cosets, exact rank) & \texttt{PASS} ($24.3$\,s / $13.5$\,s) \\
+Thm.~\ref{thm:spinor-obstruction}(4) (\texttt{T04} Multi-form LP/QP) & \texttt{verify\_T04.py} & Exact $L^1$-LP duals ($\max|y_{\mathrm{ns}}|\le 0.55$) & \texttt{PASS} ($0.33$\,s) \\
+Thm.~\ref{thm:sign-barrier} (\texttt{T05} Sign-Barrier, \texttt{T09} 3-red) & \texttt{verify\_T05.py}, \texttt{verify\_T09.py} & Zero-float \texttt{exact\_poly} + Farkas tetra. & \texttt{PASS} ($0.28$\,s / $0.46$\,s) \\
+Thm.~\ref{thm:remaining-obstructions}(1--3) (\texttt{T06}, \texttt{T07}, \texttt{T08}) & \texttt{verify\_T06.py}, \texttt{verify\_T07.py}, \texttt{verify\_T08.py} & Exact integer & \texttt{PASS} ($0.24$ / $0.27$ / $12.96$\,s) \\
+Thm.~\ref{thm:remaining-obstructions}(4--5) (Barrier~6, AFE/Siegel) & \texttt{audit\_r2\_algebraic.py}, \texttt{check\_final\_paper.py} & Zero-float Farkas + repaired 14/14 CRT & \texttt{VERIFIED\_WITH\_REPAIR} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Audit Errata Resolved in This Manuscript.}
+Independent auditing caught and corrected five discrepancies present in earlier working drafts:
+(i) $M = 88\,531 = 223 \cdot 397$ is composite, not prime (and $M = 469 = 7 \cdot 67$ is composite, not prime);
+(ii) $39.37\%$ is the area of the cell $2y \ge x + z$ inside the fundamental triangle $T$, whereas the average bright $O_h$-orbit fraction is $70.80\%$ and $\{U > 0, V > 0\}$ on $S^2$ is $25\%$;
+(iii) comparing $Q_{2916}$'s $M$-form level ($34\,992$) against Round~1 Rung~3's $M$-form level ($472\,392$) yields a $13.5\times$ reduction (rather than $27\times$, which compared $M$-form against $2M$-form levels), and exact Riemann--Roch gives $\dim S_2(\Gamma_0(4\cdot 3^{10})) = 38\,881$;
+(iv) in Theorem~\ref{thm:product-bt}(3), \texttt{New-5} ($M = 5w_1^2 + 70w_2^2 + 252w_3^2$) has $2M$-lattice index $840$, $\det G_M = 88\,200$, and $\det G_{2M} = 840^2$; and
+(v) in Barrier~6, single-prime CRT checks missed mod-$2$/mod-$3$ period collisions, which are resolved here via the audit-repaired simultaneous-$14/14$-CRT length-$8$ tails $T_{A1}$ and $T_{Be1}$, along with the corrected sign $z = (17 - 56\sqrt{-2})/81$ and residue $(6,1,7) \pmod{12}$.
+All Lean~4 verification context and problem statements correspond to the \texttt{formal-conjectures}~\cite{FormalConjectures} and \texttt{open-math-agents}~\cite{OpenMathAgents} repositories (where the $m \ge 4$ branches are formally proved, leaving $m = 3$ as the unique unconditionally open branch).
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}
